@@ -63,6 +63,18 @@
       border-radius: 0 !important;
       border: 0 !important;
     }
+    #rink-stage.is-fs-stage #shot-callout,
+    #rink-stage:fullscreen #shot-callout,
+    #rink-stage:-webkit-full-screen #shot-callout {
+      top: 8.5rem;
+    }
+    @media (max-width: 640px) {
+      #rink-stage.is-fs-stage #shot-callout,
+      #rink-stage:fullscreen #shot-callout,
+      #rink-stage:-webkit-full-screen #shot-callout {
+        top: 10.5rem;
+      }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
@@ -338,8 +350,9 @@
               </div>
 
               <!-- Full Screen Broadcast HUD -->
-              <div id="fs-hud" class="hidden pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-3 sm:p-5">
-                <div class="flex items-start justify-between gap-2">
+              <div id="fs-hud" class="hidden pointer-events-none absolute inset-0 z-10 flex flex-col justify-start gap-2 sm:gap-2.5 p-2.5 sm:p-4">
+                <!-- Row 1: Top Status, Mode Counters & Controls -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="pointer-events-auto flex flex-wrap items-center gap-2">
                     <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-xs font-bold text-slate-200 shadow-lg">
                       <span id="fs-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 pulse-dot"></span>
@@ -369,42 +382,42 @@
                   </div>
                 </div>
 
+                <!-- Row 2: Top Full Screen Telemetry Bar (keeps bottom clear for projector net) -->
+                <div class="pointer-events-auto w-full max-w-4xl mx-auto">
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-slate-700/70 px-3 py-2 sm:px-4 sm:py-2.5 shadow-2xl tabular-nums">
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Puck Speed</span>
+                      <div class="flex items-baseline gap-1 mt-0.5">
+                        <span id="fs-speed" class="text-xl sm:text-3xl font-black text-sky-400 leading-none">—</span>
+                        <span class="unit-speed text-xs font-bold text-slate-400">mph</span>
+                      </div>
+                    </div>
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Result</span>
+                      <div id="fs-result" class="text-lg sm:text-2xl font-black text-emerald-400 leading-tight mt-0.5 truncate">—</div>
+                    </div>
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Zone</span>
+                      <div id="fs-zone" class="text-sm sm:text-lg font-black text-amber-400 leading-tight mt-1 truncate">—</div>
+                    </div>
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Time to Net</span>
+                      <div class="flex items-baseline gap-1 mt-0.5">
+                        <span id="fs-ttn" class="text-xl sm:text-3xl font-black text-rose-400 leading-none">—</span>
+                        <span class="text-xs font-bold text-slate-400">ms</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Fullscreen 4-Target Completion Card -->
-                <div id="fs-tg-complete" class="hidden pointer-events-auto self-center my-auto w-full max-w-sm rounded-2xl bg-slate-950/92 backdrop-blur-xl border border-amber-400/50 p-4 sm:p-5 shadow-2xl text-center space-y-3 tabular-nums">
+                <div id="fs-tg-complete" class="hidden pointer-events-auto self-center mt-2 w-full max-w-sm rounded-2xl bg-slate-950/92 backdrop-blur-xl border border-amber-400/50 p-4 sm:p-5 shadow-2xl text-center space-y-3 tabular-nums">
                   <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-black uppercase tracking-wider">All 4 Targets Cleared!</div>
                   <div id="fs-tg-final-time" class="text-4xl font-black text-amber-400 tracking-tight">00.00s</div>
                   <div id="fs-tg-final-meta" class="text-xs text-slate-300 font-semibold">4 shots · Rank #1 on Leaderboard</div>
                   <div class="flex items-center gap-2 pt-1">
                     <input id="fs-tg-player-name" type="text" maxlength="20" placeholder="Player name..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none text-xs font-bold text-white" />
                     <button id="btn-fs-tg-again" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition whitespace-nowrap">New Run</button>
-                  </div>
-                </div>
-
-                <!-- Bottom Full Screen Telemetry Bar -->
-                <div class="pointer-events-auto w-full max-w-4xl mx-auto">
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-slate-700/70 p-3 sm:p-4 shadow-2xl tabular-nums">
-                    <div>
-                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Puck Speed</span>
-                      <div class="flex items-baseline gap-1 mt-0.5">
-                        <span id="fs-speed" class="text-2xl sm:text-4xl font-black text-sky-400 leading-none">—</span>
-                        <span class="unit-speed text-xs font-bold text-slate-400">mph</span>
-                      </div>
-                    </div>
-                    <div>
-                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Result</span>
-                      <div id="fs-result" class="text-xl sm:text-2xl font-black text-emerald-400 leading-tight mt-0.5 truncate">—</div>
-                    </div>
-                    <div>
-                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Zone</span>
-                      <div id="fs-zone" class="text-base sm:text-xl font-black text-amber-400 leading-tight mt-1 truncate">—</div>
-                    </div>
-                    <div>
-                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Time to Net</span>
-                      <div class="flex items-baseline gap-1 mt-0.5">
-                        <span id="fs-ttn" class="text-2xl sm:text-4xl font-black text-rose-400 leading-none">—</span>
-                        <span class="text-xs font-bold text-slate-400">ms</span>
-                      </div>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -1720,17 +1733,21 @@
 
       function getRinkProjection(w, h) {
         const distFt = state.shotDistFt;
-        const horizonY = h * 0.33;
-        const netCenterY = h * 0.62;
-        // Realistic shooter's-eye scale: 6x4 ft NHL net fills ~46% width / ~42% height
-        const netPxPerFt = Math.min(w * 0.48 / NET_W, h * 0.42 / NET_H);
+        // Projector floor layout: goal line & net base sit right at the bottom of the screen
+        const netCenterY = h * 0.955;
+        const horizonY = h * 0.28;
+        // Commanding garage-projector scale: 6x4 ft NHL net sits grounded on the floor with room for top HUD
+        const netPxPerFt = Math.min(w * 0.62 / NET_W, h * 0.55 / NET_H);
 
         function project(xFt, yFt, zFt) {
-          const depthRatio = Math.max(0, Math.min(1.25, yFt / distFt)); // 0 at shooter, 1 at goal line
-          // Perspective foreshortening: closer to shooter = larger scale & lower on screen
-          const persp = 1 / (0.42 + 0.58 * depthRatio);
+          const depthRatio = Math.max(0, Math.min(1.35, yFt / distFt)); // 0 at shooter, 1 at goal line
+          // Perspective foreshortening: closer to shooter = larger scale, rising naturally from bottom edge
+          const persp = 1 / (0.48 + 0.52 * depthRatio);
           const scale = netPxPerFt * persp;
-          const groundY = h * 0.95 - (h * 0.95 - netCenterY) * Math.pow(depthRatio, 0.76);
+          // Shooter stands in front of the screen (groundY slightly below bottom edge at depthRatio=0)
+          // Goal line sits right on the floor at netCenterY (depthRatio=1), back skirt recedes slightly upward
+          const shooterGroundY = h * 1.08;
+          const groundY = shooterGroundY - (shooterGroundY - netCenterY) * Math.pow(depthRatio, 0.85);
           return {
             sx: w * 0.5 + xFt * scale,
             sy: groundY - zFt * scale,
@@ -2148,86 +2165,92 @@
 
       function drawRink3D(ctx, w, h) {
         const distFt = state.shotDistFt;
-        const { project, horizonY, netCenterY } = getRinkProjection(w, h);
+        const { project, horizonY, netCenterY, netPxPerFt } = getRinkProjection(w, h);
 
         // 1. Arena Upper Bowl & Lights
-        const arenaGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 25);
+        const arenaGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
         arenaGrad.addColorStop(0, '#020617');
-        arenaGrad.addColorStop(0.7, '#0f172a');
+        arenaGrad.addColorStop(0.6, '#0f172a');
         arenaGrad.addColorStop(1, '#1e293b');
         ctx.fillStyle = arenaGrad;
         ctx.fillRect(0, 0, w, h);
 
         // Overhead arena light beams
         [w * 0.22, w * 0.5, w * 0.78].forEach((lx) => {
-          const glow = ctx.createRadialGradient(lx, h * 0.06, 2, lx, h * 0.06, w * 0.22);
-          glow.addColorStop(0, 'rgba(224, 242, 254, 0.32)');
+          const glow = ctx.createRadialGradient(lx, h * 0.08, 2, lx, h * 0.08, w * 0.24);
+          glow.addColorStop(0, 'rgba(224, 242, 254, 0.28)');
           glow.addColorStop(1, 'rgba(224, 242, 254, 0)');
           ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, w, h * 0.45);
+          ctx.fillRect(0, 0, w, h * 0.55);
         });
 
         // Subtle spectator tiers behind the glass
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
         ctx.lineWidth = 1;
-        for (let r = 0; r < 5; r++) {
-          const y = h * 0.09 + r * 14;
+        for (let r = 0; r < 6; r++) {
+          const y = h * 0.14 + r * 16;
           ctx.beginPath();
           ctx.moveTo(0, y);
           ctx.lineTo(w, y);
           ctx.stroke();
         }
 
-        // 2. Plexiglas Shield + Dasher Boards
-        const boardTopY = netCenterY - h * 0.18;
-        const boardBotY = netCenterY - h * 0.04;
+        // 2. Plexiglas Shield + Realistic End-Zone Dasher Boards (scaled to grounded NHL net)
+        const boardBotY = Math.max(h * 0.70, netCenterY - netPxPerFt * 0.55);
+        const boardH = Math.min(h * 0.36, netPxPerFt * 2.85);
+        const boardTopY = boardBotY - boardH;
+        const glassH = Math.min(boardTopY, netPxPerFt * 2.4);
+
         ctx.fillStyle = 'rgba(186, 230, 253, 0.07)';
-        ctx.fillRect(0, boardTopY - h * 0.16, w, h * 0.16);
+        ctx.fillRect(0, boardTopY - glassH, w, glassH);
         // Glass stanchions
         ctx.strokeStyle = 'rgba(203, 213, 225, 0.16)';
         ctx.lineWidth = 1.5;
-        for (let x = w * 0.12; x < w; x += w * 0.19) {
+        for (let x = w * 0.10; x < w; x += w * 0.16) {
           ctx.beginPath();
-          ctx.moveTo(x, boardTopY - h * 0.16);
+          ctx.moveTo(x, boardTopY - glassH);
           ctx.lineTo(x, boardTopY);
           ctx.stroke();
         }
 
         // White Dasher Boards + Blue Cap + Yellow Kickplate
-        ctx.fillStyle = '#e2e8f0';
+        const boardGrad = ctx.createLinearGradient(0, boardTopY, 0, boardBotY);
+        boardGrad.addColorStop(0, '#f1f5f9');
+        boardGrad.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = boardGrad;
         ctx.fillRect(0, boardTopY, w, boardBotY - boardTopY);
         ctx.fillStyle = '#0284c7';
-        ctx.fillRect(0, boardTopY, w, 4);
+        ctx.fillRect(0, boardTopY, w, 5);
         ctx.fillStyle = '#facc15';
-        ctx.fillRect(0, boardBotY - 6, w, 6);
+        ctx.fillRect(0, boardBotY - 8, w, 8);
 
         // Red Goal Lamp behind the glass (flashes on GOAL!)
         const lampOn = state.anim.goalLampTimer > 0;
         const lampX = w * 0.5;
-        const lampY = boardTopY - 16;
+        const lampY = Math.min(boardTopY - 18, netCenterY - netPxPerFt * 4.35);
         ctx.save();
         if (lampOn) {
-          const gGlow = ctx.createRadialGradient(lampX, lampY, 2, lampX, lampY, 44);
+          const gGlow = ctx.createRadialGradient(lampX, lampY, 2, lampX, lampY, 52);
           gGlow.addColorStop(0, 'rgba(239, 68, 68, 0.95)');
           gGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
           ctx.fillStyle = gGlow;
           ctx.beginPath();
-          ctx.arc(lampX, lampY, 44, 0, Math.PI * 2);
+          ctx.arc(lampX, lampY, 52, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.fillStyle = lampOn ? '#ef4444' : '#450a0a';
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(lampX, lampY, 7, 0, Math.PI * 2);
+        ctx.arc(lampX, lampY, 8, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
 
-        // 3. Glossy Ice Surface
+        // 3. Glossy Ice Surface (fills down to the very bottom edge of the projector screen)
         const iceGrad = ctx.createLinearGradient(0, boardBotY, 0, h);
         iceGrad.addColorStop(0, '#dbeafe');
-        iceGrad.addColorStop(0.45, '#eff6ff');
+        iceGrad.addColorStop(0.55, '#eff6ff');
         iceGrad.addColorStop(1, '#bfdbfe');
         ctx.fillStyle = iceGrad;
         ctx.fillRect(0, boardBotY, w, h - boardBotY);
@@ -2239,10 +2262,10 @@
         ctx.moveTo(0, glL.sy);
         ctx.lineTo(w, glR.sy);
         ctx.strokeStyle = 'rgba(220, 38, 38, 0.85)';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.5;
         ctx.stroke();
 
-        // Blue Goal Crease Semicircle (6 ft radius)
+        // Blue Goal Crease Semicircle (6 ft radius extending to bottom floor edge)
         ctx.save();
         ctx.beginPath();
         const creaseSteps = 24;
@@ -2261,13 +2284,6 @@
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.restore();
-
-        // Slot / Faceoff reference dot at shooting spot
-        const shootDot = project(0, 0.4, 0);
-        ctx.beginPath();
-        ctx.ellipse(shootDot.sx, shootDot.sy, 10, 4, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(220, 38, 38, 0.65)';
-        ctx.fill();
 
         // 4. Regulation 6x4 ft NHL Hockey Net (Curved Top-Shelf Frame + Deep Twine Mesh + 3D Posts)
         const nlB = project(-NET_W / 2, distFt, 0);
@@ -2597,14 +2613,14 @@
         ctx.fillStyle = '#070f1e';
         ctx.fillRect(0, 0, w, h);
 
-        // Net box centered with room for wide/high misses
-        const padX = w * 0.18;
-        const padTop = h * 0.22;
-        const padBot = h * 0.14;
+        // Net box grounded near bottom edge with top room for HUD
+        const padX = w * 0.14;
+        const padTop = state.isFullscreen ? h * 0.28 : h * 0.18;
+        const padBot = h * 0.05;
         const netWpx = Math.min(w - padX * 2, (h - padTop - padBot) * 1.5);
         const netHpx = netWpx / 1.5; // exact 6:4 ratio
         const leftX = (w - netWpx) / 2;
-        const topY = (h - netHpx) / 2 + 12;
+        const topY = h - padBot - netHpx;
 
         const toNetXY = (xFt, zFt) => ({
           sx: leftX + ((xFt + NET_W / 2) / NET_W) * netWpx,
