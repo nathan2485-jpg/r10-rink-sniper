@@ -43,13 +43,23 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 999px; }
+  
     #rink-stage:fullscreen,
     #rink-stage:-webkit-full-screen {
       width: 100vw !important;
-      height: 100vh !important;
       height: 100dvh !important;
       max-width: none !important;
       max-height: none !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      background: #020617;
+    }
+    #rink-stage.is-fs-stage {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9999 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
       border-radius: 0 !important;
       border: 0 !important;
     }
@@ -80,10 +90,11 @@
       </div>
 
       <!-- Mode Tabs -->
-      <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-        <button id="tab-skate" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition">Free Skate</button>
-        <button id="tab-shootout" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">10-Shot Shootout</button>
-        <button id="tab-setup" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">R10 Setup</button>
+      <nav class="flex flex-wrap items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800 gap-0.5">
+        <button id="tab-skate" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition">Free Skate</button>
+        <button id="tab-shootout" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">10-Shot Shootout</button>
+        <button id="tab-targets" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">4-Target Blitz</button>
+        <button id="tab-setup" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">R10 Setup</button>
       </nav>
 
       <!-- Quick Controls & BLE Connect -->
@@ -167,6 +178,77 @@
             <div id="so-best" class="text-2xl sm:text-3xl font-black text-sky-400">0/10</div>
           </div>
           <button id="btn-so-reset" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition">New Shootout</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-TARGET TIMED BLITZ BANNER + LEADERBOARD (visible only in Targets mode) -->
+    <section id="targets-banner" class="hidden glass-card rounded-2xl p-4 border border-amber-500/35 bg-gradient-to-r from-slate-900/90 via-amber-950/20 to-slate-900/90 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 tabular-nums">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 font-black text-base">4T</div>
+          <div>
+            <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">4-Target Timed Blitz</h2>
+            <p id="tg-sub" class="text-xs text-slate-400">Clock starts on your first shot. Shatter all 4 corner targets as fast as you can!</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+          <!-- Player Name Entry -->
+          <div class="flex items-center gap-1.5">
+            <label for="tg-player-name" class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Player</label>
+            <input id="tg-player-name" type="text" maxlength="20" placeholder="Enter name..." class="w-32 sm:w-36 px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none text-xs font-bold text-white placeholder-slate-500" />
+          </div>
+
+          <!-- Live Stopwatch -->
+          <div class="text-center min-w-[78px]">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Timer</div>
+            <div id="tg-timer" class="text-2xl sm:text-3xl font-black text-amber-400 leading-none">00.00s</div>
+          </div>
+
+          <!-- 4 Target Status Chips -->
+          <div class="flex items-center gap-1.5">
+            <span id="tg-chip-TL" class="px-2 py-1 rounded-lg bg-slate-900 border border-rose-500/50 text-[10px] font-black text-rose-300">TL</span>
+            <span id="tg-chip-TR" class="px-2 py-1 rounded-lg bg-slate-900 border border-rose-500/50 text-[10px] font-black text-rose-300">TR</span>
+            <span id="tg-chip-BL" class="px-2 py-1 rounded-lg bg-slate-900 border border-rose-500/50 text-[10px] font-black text-rose-300">BL</span>
+            <span id="tg-chip-BR" class="px-2 py-1 rounded-lg bg-slate-900 border border-rose-500/50 text-[10px] font-black text-rose-300">BR</span>
+          </div>
+
+          <!-- Shots Count -->
+          <div class="text-center">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Shots</div>
+            <div id="tg-shots" class="text-2xl sm:text-3xl font-black text-sky-400 leading-none">0</div>
+          </div>
+
+          <button id="btn-tg-reset" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">New Run</button>
+        </div>
+      </div>
+
+      <!-- Leaderboard Panel -->
+      <div class="pt-3 border-t border-slate-800/80">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Leaderboard</span>
+            <span id="tg-lb-count" class="text-[11px] text-slate-400">0 runs logged</span>
+          </div>
+          <button id="btn-tg-clear-lb" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-rose-500/20 border border-slate-700 text-[11px] font-semibold text-slate-400 hover:text-rose-300 transition">Clear Board</button>
+        </div>
+        <div class="overflow-x-auto max-h-44 overflow-y-auto rounded-xl border border-slate-800/80 bg-slate-950/60">
+          <table class="w-full text-left text-xs tabular-nums">
+            <thead class="bg-slate-900/90 text-[10px] uppercase tracking-wider text-slate-400 sticky top-0">
+              <tr>
+                <th class="py-1.5 px-2.5">Rank</th>
+                <th class="py-1.5 px-2.5">Player</th>
+                <th class="py-1.5 px-2.5">Time</th>
+                <th class="py-1.5 px-2.5">Shots</th>
+                <th class="py-1.5 px-2.5">Avg Speed</th>
+                <th class="py-1.5 px-2.5 text-right">Logged</th>
+              </tr>
+            </thead>
+            <tbody id="tg-leaderboard-body" class="divide-y divide-slate-800/60">
+              <tr><td colspan="6" class="py-3 px-3 text-center text-slate-500">Hit all 4 targets to post the first time on the leaderboard!</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -267,6 +349,12 @@
                       <span>GOALS: <strong id="fs-so-goals" class="text-emerald-300">0</strong></span>
                       <span>LEFT: <strong id="fs-so-left" class="text-amber-300">10</strong></span>
                     </div>
+                    <div id="fs-tg-pill" class="hidden items-center gap-2.5 px-3 py-1.5 rounded-full bg-amber-500/20 backdrop-blur-md border border-amber-400/45 text-xs font-extrabold text-amber-100 tabular-nums shadow-lg">
+                      <span>TIME: <strong id="fs-tg-timer" class="text-amber-300">00.00s</strong></span>
+                      <span>TARGETS: <strong id="fs-tg-hits" class="text-emerald-300">0/4</strong></span>
+                      <span>SHOTS: <strong id="fs-tg-shots" class="text-sky-300">0</strong></span>
+                      <button id="btn-fs-tg-reset" class="ml-1 px-2 py-0.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black transition">Reset</button>
+                    </div>
                   </div>
                   <div class="pointer-events-auto flex flex-wrap items-center gap-2">
                     <select id="select-goalie-fs" aria-label="Goalie Difficulty Fullscreen" class="px-2.5 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-xs font-bold text-slate-100 shadow-lg">
@@ -278,6 +366,17 @@
                     <button id="btn-fs-view-toggle" class="px-3 py-1.5 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-slate-700/80 text-xs font-bold text-sky-300 shadow-lg transition">Net Chart</button>
                     <button id="btn-fs-sim" class="px-3 py-1.5 rounded-xl bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg transition">Sim Shot</button>
                     <button id="btn-fs-exit" class="px-3 py-1.5 rounded-xl bg-slate-950/90 hover:bg-rose-500/25 border border-slate-700/80 text-xs font-bold text-white shadow-lg transition">Exit</button>
+                  </div>
+                </div>
+
+                <!-- Fullscreen 4-Target Completion Card -->
+                <div id="fs-tg-complete" class="hidden pointer-events-auto self-center my-auto w-full max-w-sm rounded-2xl bg-slate-950/92 backdrop-blur-xl border border-amber-400/50 p-4 sm:p-5 shadow-2xl text-center space-y-3 tabular-nums">
+                  <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-black uppercase tracking-wider">All 4 Targets Cleared!</div>
+                  <div id="fs-tg-final-time" class="text-4xl font-black text-amber-400 tracking-tight">00.00s</div>
+                  <div id="fs-tg-final-meta" class="text-xs text-slate-300 font-semibold">4 shots · Rank #1 on Leaderboard</div>
+                  <div class="flex items-center gap-2 pt-1">
+                    <input id="fs-tg-player-name" type="text" maxlength="20" placeholder="Player name..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none text-xs font-bold text-white" />
+                    <button id="btn-fs-tg-again" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition whitespace-nowrap">New Run</button>
                   </div>
                 </div>
 
@@ -495,7 +594,15 @@
       // Regulation NHL / IIHF Goal Dimensions (feet)
       const NET_W = 6.0;      // 72 inches (-3.0 to +3.0 ft)
       const NET_H = 4.0;      // 48 inches (0 to 4.0 ft)
-      const POST_R = 0.16;    // ~2 inch steel pipe hit window
+      const POST_R = 0.16;
+      const TARGET_LB_KEY = 'r10_rink_sniper_target_lb_v1';
+      const TARGET_NAME_KEY = 'r10_rink_sniper_player_name_v1';
+      const CORNER_TARGETS = [
+        { id: 'TL', label: 'Top Left', x: -2.18, z: 3.20, r: 0.62 },
+        { id: 'TR', label: 'Top Right', x: 2.18, z: 3.20, r: 0.62 },
+        { id: 'BL', label: 'Bottom Left', x: -2.18, z: 0.80, r: 0.62 },
+        { id: 'BR', label: 'Bottom Right', x: 2.18, z: 0.80, r: 0.62 }
+      ];    // ~2 inch steel pipe hit window
 
       const GOALIE_PROFILES = {
         beer:   { label: 'Beer League', idleSpeed: 1.9, reactSpeed: 4.4, reachX: 1.05, reachZ: 2.35, reactChance: 0.42 },
@@ -527,6 +634,18 @@
           maxShots: 10,
           bestGoals: 0,
           active: true
+        },
+        targets: {
+          status: 'ready',      // 'ready' | 'running' | 'finished'
+          startTimeMs: 0,
+          elapsedMs: 0,
+          shots: 0,
+          speedSum: 0,
+          hits: { TL: false, TR: false, BL: false, BR: false },
+          bursts: [],
+          playerName: '',
+          lastEntryId: null,
+          leaderboard: []
         },
         goalie: {
           x: 0,                // lateral crease position in feet (-2.35 to +2.35)
@@ -1401,7 +1520,7 @@
         let goalieMove = 'No Goalie';
         let stance = 'ready';
 
-        if (state.goalieDiff !== 'none') {
+        if ((state.goalieDiff !== 'none' && state.mode !== 'targets')) {
           const tSec = Math.max(0.14, timeToNetMs / 1000);
           const maxShift = prof.reactSpeed * tSec;
           // Goalie randomly reads the play vs guesses slightly off
@@ -1440,7 +1559,7 @@
         } else if (!inWidth || !inHeight) {
           outcome = 'miss';
           outcomeLabel = netZ > NET_H ? 'HIGH OVER NET' : 'WIDE OF NET';
-        } else if (state.goalieDiff !== 'none') {
+        } else if ((state.goalieDiff !== 'none' && state.mode !== 'targets')) {
           // Check Goalie Hit-Box at goal line
           const latDist = Math.abs(netX - goalieEndX);
           const padHit = netZ <= 1.28 && latDist <= prof.reachX * 1.06;
@@ -1473,6 +1592,9 @@
       function firePuckShot({ speedMph, launchAngleDeg, aimAngleDeg, source = 'SIM' }) {
         if (state.mode === 'shootout' && !state.shootout.active) {
           resetShootout();
+        }
+        if (state.mode === 'targets' && state.targets.status === 'finished') {
+          resetTargetGame(false);
         }
 
         const sim = simulatePuckTrajectory(speedMph, launchAngleDeg, aimAngleDeg);
@@ -1528,6 +1650,51 @@
           }
         }
 
+        // 4-Target Timed Blitz bookkeeping
+        if (state.mode === 'targets') {
+          const tg = state.targets;
+          if (tg.status === 'ready') {
+            tg.status = 'running';
+            tg.startTimeMs = performance.now();
+            tg.elapsedMs = 0;
+          }
+          tg.shots++;
+          tg.speedSum += speedMph;
+
+          // Check hit against remaining unhit targets (target radius + puck radius ~0.125 ft)
+          let hitTarget = null;
+          for (const t of CORNER_TARGETS) {
+            if (tg.hits[t.id]) continue;
+            const d = Math.hypot(sim.netX - t.x, sim.netZ - t.z);
+            if (d <= t.r + 0.14) {
+              hitTarget = t;
+              break;
+            }
+          }
+
+          if (hitTarget) {
+            tg.hits[hitTarget.id] = true;
+            tg.bursts.push({ x: hitTarget.x, z: hitTarget.z, timer: 0.75 });
+            shot.outcome = 'goal';
+            shot.outcomeLabel = `TARGET HIT! (${hitTarget.id})`;
+            shot.zone = `${hitTarget.label} Target`;
+
+            const allHit = CORNER_TARGETS.every((t) => tg.hits[t.id]);
+            if (allHit) {
+              tg.elapsedMs = performance.now() - tg.startTimeMs;
+              tg.status = 'finished';
+              const rank = recordTargetLeaderboardEntry();
+              shot.outcomeLabel = `ALL 4 CLEARED! ${formatTargetTime(tg.elapsedMs)}`;
+              showToast(`All 4 targets cleared in ${formatTargetTime(tg.elapsedMs)}! (#${rank})`);
+            }
+          } else if (shot.outcome === 'goal') {
+            // Went in net but missed remaining targets
+            shot.outcome = 'miss';
+            shot.outcomeLabel = 'MISSED TARGET';
+          }
+          renderTargetsUI();
+        }
+
         renderMetrics(shot);
         renderSummary();
         renderShootoutBanner();
@@ -1553,17 +1720,17 @@
 
       function getRinkProjection(w, h) {
         const distFt = state.shotDistFt;
-        const horizonY = h * 0.34;
-        const netCenterY = h * 0.56;
-        // Scale so 6ft wide net fills ~34% of canvas width comfortably
-        const netPxPerFt = Math.min(w * 0.38 / NET_W, h * 0.34 / NET_H);
+        const horizonY = h * 0.33;
+        const netCenterY = h * 0.62;
+        // Realistic shooter's-eye scale: 6x4 ft NHL net fills ~46% width / ~42% height
+        const netPxPerFt = Math.min(w * 0.48 / NET_W, h * 0.42 / NET_H);
 
         function project(xFt, yFt, zFt) {
-          const depthRatio = Math.max(0, Math.min(1.2, yFt / distFt)); // 0 at shooter, 1 at goal line
+          const depthRatio = Math.max(0, Math.min(1.25, yFt / distFt)); // 0 at shooter, 1 at goal line
           // Perspective foreshortening: closer to shooter = larger scale & lower on screen
-          const persp = 1 / (0.38 + 0.62 * depthRatio);
+          const persp = 1 / (0.42 + 0.58 * depthRatio);
           const scale = netPxPerFt * persp;
-          const groundY = h * 0.94 - (h * 0.94 - netCenterY) * Math.pow(depthRatio, 0.78);
+          const groundY = h * 0.95 - (h * 0.95 - netCenterY) * Math.pow(depthRatio, 0.76);
           return {
             sx: w * 0.5 + xFt * scale,
             sy: groundY - zFt * scale,
@@ -1574,129 +1741,407 @@
       }
 
       function drawGoalie3D(ctx, project, distFt) {
-        if (state.goalieDiff === 'none') return;
+        if (state.goalieDiff === 'none' || state.mode === 'targets') return;
         const g = state.goalie;
-        const creaseY = distFt - 2.2;
+        const creaseY = distFt - 2.1;
         const base = project(g.x, creaseY, 0);
         const s = base.scale;
         const isButterfly = g.stance === 'butterfly' && g.stanceTimer > 0;
         const isGlove = g.stance === 'glove' && g.stanceTimer > 0;
         const isBlocker = g.stance === 'blocker' && g.stanceTimer > 0;
 
+        // True-to-life NHL Goalie Proportions (in ft * s):
+        // Ready stance: ~4.35 ft tall (mask sits right around the 4 ft crossbar)
+        // Butterfly stance: ~3.35 ft tall, pads flare ~3.7 ft wide across the ice
+        const cx = base.sx;
+        const cy = base.sy;
+        const stanceDrop = isButterfly ? 1.0 : 0.0;
+
+        // Key vertical anchor points (measured upward from ice cy)
+        const hipY = cy - s * (isButterfly ? 1.02 : 1.98);
+        const shoulderY = cy - s * (isButterfly ? 2.48 : 3.45);
+        const headY = cy - s * (isButterfly ? 2.95 : 3.92);
+        const shoulderW = s * 1.04; // half-width (~2.08 ft total shoulder width with chesty)
+
         ctx.save();
-        // Ice shadow under goalie
+
+        // 1. Soft Ice Contact Shadow
+        const shadowW = s * (isButterfly ? 2.05 : 1.32);
+        const shadowGrad = ctx.createRadialGradient(cx, cy + s * 0.04, s * 0.1, cx, cy + s * 0.04, shadowW);
+        shadowGrad.addColorStop(0, 'rgba(15, 23, 42, 0.44)');
+        shadowGrad.addColorStop(0.7, 'rgba(15, 23, 42, 0.18)');
+        shadowGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = shadowGrad;
         ctx.beginPath();
-        ctx.ellipse(base.sx, base.sy + 2, s * (isButterfly ? 1.45 : 0.95), s * 0.22, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+        ctx.ellipse(cx, cy + s * 0.04, shadowW, s * 0.28, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        const torsoY = base.sy - (isButterfly ? s * 1.42 : s * 1.95);
-        const torsoH = s * 1.05;
-        const torsoW = s * 1.02;
-
-        // Leg Pads (White + Navy/Red stripes)
-        if (isButterfly) {
-          // Wide butterfly flare pads on ice
+        // 2. Skates & Steel Blades (visible under upright pads or peeking behind butterfly)
+        if (!isButterfly) {
           [-1, 1].forEach((side) => {
-            ctx.save();
-            ctx.fillStyle = '#f8fafc';
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 1.5;
+            const sx = cx + side * s * 0.56;
+            // Steel blade
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = Math.max(1.5, s * 0.06);
             ctx.beginPath();
-            ctx.roundRect(base.sx + (side === -1 ? -s * 1.38 : s * 0.08), base.sy - s * 0.62, s * 1.3, s * 0.58, 5);
-            ctx.fill();
+            ctx.moveTo(sx - s * 0.22, cy + s * 0.02);
+            ctx.lineTo(sx + s * 0.22, cy + s * 0.02);
             ctx.stroke();
-            // Team stripe
-            ctx.fillStyle = '#0284c7';
-            ctx.fillRect(base.sx + (side === -1 ? -s * 1.26 : s * 0.20), base.sy - s * 0.42, s * 1.06, s * 0.16);
-            ctx.restore();
-          });
-        } else {
-          // Upright athletic stance pads
-          [-1, 1].forEach((side) => {
-            const px = base.sx + side * s * 0.34 - s * 0.24;
-            ctx.fillStyle = '#f8fafc';
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 1.5;
+            // Cowling / skate boot
+            ctx.fillStyle = '#0f172a';
             ctx.beginPath();
-            ctx.roundRect(px, base.sy - s * 1.38, s * 0.48, s * 1.35, 5);
+            ctx.roundRect(sx - s * 0.26, cy - s * 0.24, s * 0.52, s * 0.24, 4);
             ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#0284c7';
-            ctx.fillRect(px + s * 0.08, base.sy - s * 1.25, s * 0.12, s * 1.1);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(sx - s * 0.22, cy - s * 0.08, s * 0.44, s * 0.06);
           });
         }
 
-        // Goalie Pants
-        ctx.fillStyle = '#0f172a';
+        // 3. Goalie Pants (Breezers)
+        const pantsTop = hipY - s * 0.32;
+        const pantsH = s * (isButterfly ? 0.78 : 0.88);
+        const pantsW = s * 1.62;
+        const pantsGrad = ctx.createLinearGradient(cx - pantsW / 2, pantsTop, cx + pantsW / 2, pantsTop);
+        pantsGrad.addColorStop(0, '#020617');
+        pantsGrad.addColorStop(0.5, '#1e293b');
+        pantsGrad.addColorStop(1, '#020617');
+        ctx.fillStyle = pantsGrad;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.roundRect(base.sx - s * 0.56, torsoY + torsoH * 0.52, s * 1.12, s * 0.52, 4);
+        ctx.roundRect(cx - pantsW / 2, pantsTop, pantsW, pantsH, s * 0.14);
         ctx.fill();
+        ctx.stroke();
 
-        // Goalie Jersey (Deep Navy + Sky & White stripes)
-        ctx.fillStyle = '#0c4a6e';
-        ctx.strokeStyle = '#38bdf8';
+        // 4. Pro Leg Pads (3D shaded synthetic leather + knee rolls + team graphics)
+        const drawProPad = (x, y, pw, ph, side, horizontal) => {
+          ctx.save();
+          // Pad body gradient
+          const pg = horizontal
+            ? ctx.createLinearGradient(x, y, x, y + ph)
+            : ctx.createLinearGradient(x, y, x + pw, y);
+          pg.addColorStop(0, '#e2e8f0');
+          pg.addColorStop(0.25, '#ffffff');
+          pg.addColorStop(0.78, '#f1f5f9');
+          pg.addColorStop(1, '#cbd5e1');
+
+          ctx.fillStyle = pg;
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = Math.max(1.2, s * 0.045);
+          ctx.beginPath();
+          ctx.roundRect(x, y, pw, ph, s * 0.12);
+          ctx.fill();
+          ctx.stroke();
+
+          // Outer navy/sky graphic accent stripe
+          ctx.fillStyle = '#0c4a6e';
+          if (horizontal) {
+            ctx.beginPath();
+            ctx.roundRect(x + pw * 0.06, y + ph * 0.22, pw * 0.88, ph * 0.24, 3);
+            ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(x + pw * 0.08, y + ph * 0.50, pw * 0.84, ph * 0.11);
+          } else {
+            const stripeX = side === -1 ? x + pw * 0.12 : x + pw * 0.64;
+            ctx.beginPath();
+            ctx.roundRect(stripeX, y + ph * 0.06, pw * 0.24, ph * 0.86, 3);
+            ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            const thinX = side === -1 ? x + pw * 0.40 : x + pw * 0.52;
+            ctx.fillRect(thinX, y + ph * 0.08, pw * 0.09, ph * 0.82);
+          }
+
+          // Knee rolls / pad segmentation seams
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+          ctx.lineWidth = 1;
+          if (horizontal) {
+            [0.32, 0.55, 0.76].forEach((f) => {
+              const rx = side === -1 ? x + pw * f : x + pw * (1 - f);
+              ctx.beginPath();
+              ctx.moveTo(rx, y + 2);
+              ctx.lineTo(rx, y + ph - 2);
+              ctx.stroke();
+            });
+          } else {
+            [0.24, 0.36, 0.48, 0.74].forEach((f) => {
+              ctx.beginPath();
+              ctx.moveTo(x + 2, y + ph * f);
+              ctx.lineTo(x + pw - 2, y + ph * f);
+              ctx.stroke();
+            });
+          }
+          ctx.restore();
+        };
+
+        if (isButterfly) {
+          // Wide butterfly flare sealing the ice (~1.82 ft each side)
+          drawProPad(cx - s * 1.88, cy - s * 0.76, s * 1.84, s * 0.74, -1, true);
+          drawProPad(cx + s * 0.04, cy - s * 0.76, s * 1.84, s * 0.74, 1, true);
+          // Knee stacks in center
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(cx - s * 0.46, cy - s * 1.05, s * 0.44, s * 0.48, 4);
+          ctx.roundRect(cx + s * 0.02, cy - s * 1.05, s * 0.44, s * 0.48, 4);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Upright athletic crouch pads (slightly angled outward, ~0.82 ft wide x 2.05 ft tall)
+          const padW = s * 0.80;
+          const padH = s * 2.02;
+          [-1, 1].forEach((side) => {
+            ctx.save();
+            const px = cx + side * s * 0.56;
+            const py = cy - s * 0.08;
+            ctx.translate(px, py);
+            ctx.rotate(side * 0.08);
+            drawProPad(-padW / 2, -padH, padW, padH, side, false);
+            ctx.restore();
+          });
+        }
+
+        // 5. Pro Goalie Jersey & Chest Protector (bulky shoulders + hem stripes)
+        const jerseyBotY = hipY + s * 0.14;
+        const jerseyH = jerseyBotY - shoulderY;
+        const jGrad = ctx.createLinearGradient(cx - shoulderW, shoulderY, cx + shoulderW, shoulderY);
+        jGrad.addColorStop(0, '#082f49');
+        jGrad.addColorStop(0.28, '#0c4a6e');
+        jGrad.addColorStop(0.5, '#0369a1');
+        jGrad.addColorStop(0.72, '#0c4a6e');
+        jGrad.addColorStop(1, '#082f49');
+
+        ctx.fillStyle = jGrad;
+        ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(base.sx - torsoW / 2, torsoY, torsoW, torsoH * 0.72, 6);
+        // Contoured pro goalie torso with raised chest-protector shoulder floaters
+        ctx.moveTo(cx - shoulderW * 0.88, jerseyBotY);
+        ctx.lineTo(cx - shoulderW * 1.04, shoulderY + s * 0.18);
+        ctx.quadraticCurveTo(cx - shoulderW * 0.96, shoulderY - s * 0.10, cx - shoulderW * 0.42, shoulderY - s * 0.05);
+        ctx.lineTo(cx + shoulderW * 0.42, shoulderY - s * 0.05);
+        ctx.quadraticCurveTo(cx + shoulderW * 0.96, shoulderY - s * 0.10, cx + shoulderW * 1.04, shoulderY + s * 0.18);
+        ctx.lineTo(cx + shoulderW * 0.88, jerseyBotY);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(base.sx - torsoW / 2 + 2, torsoY + torsoH * 0.45, torsoW - 4, s * 0.14);
 
-        // Goalie Stick (held in blocker hand, blade on ice covering five-hole)
-        const blkX = base.sx - s * (isBlocker ? 1.12 : 0.82);
-        const blkY = torsoY + (isBlocker ? -s * 0.18 : s * 0.28);
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = Math.max(2.5, s * 0.12);
+        // Shoulder yoke accent
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.beginPath();
+        ctx.roundRect(cx - shoulderW * 0.92, shoulderY - s * 0.04, shoulderW * 1.84, s * 0.24, 6);
+        ctx.fill();
+
+        // Jersey waist stripes (White + Sky)
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(cx - shoulderW * 0.88, jerseyBotY - s * 0.30, shoulderW * 1.76, s * 0.13);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(cx - shoulderW * 0.88, jerseyBotY - s * 0.15, shoulderW * 1.76, s * 0.07);
+
+        // Chest crest emblem (stylized shield)
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, shoulderY + jerseyH * 0.26);
+        ctx.lineTo(cx + s * 0.26, shoulderY + jerseyH * 0.36);
+        ctx.lineTo(cx + s * 0.18, shoulderY + jerseyH * 0.62);
+        ctx.lineTo(cx, shoulderY + jerseyH * 0.72);
+        ctx.lineTo(cx - s * 0.18, shoulderY + jerseyH * 0.62);
+        ctx.lineTo(cx - s * 0.26, shoulderY + jerseyH * 0.36);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 6. Connected Arms / Sleeves + Blocker & Catching Glove Positions
+        const blkX = cx - s * (isBlocker ? 1.82 : 1.24);
+        const blkY = shoulderY + s * (isBlocker ? -0.18 : 0.76);
+        const glvX = cx + s * (isGlove ? 1.88 : 1.28);
+        const glvY = shoulderY + s * (isGlove ? -0.34 : 0.56);
+
+        // Draw goalie jersey sleeves connecting shoulders to hands
         ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        // Blocker arm
+        ctx.strokeStyle = '#0c4a6e';
+        ctx.lineWidth = Math.max(6, s * 0.44);
+        ctx.beginPath();
+        ctx.moveTo(cx - shoulderW * 0.86, shoulderY + s * 0.24);
+        ctx.quadraticCurveTo(cx - shoulderW * 1.18, shoulderY + s * 0.56, blkX, blkY);
+        ctx.stroke();
+        // Glove arm
+        ctx.beginPath();
+        ctx.moveTo(cx + shoulderW * 0.86, shoulderY + s * 0.24);
+        ctx.quadraticCurveTo(cx + shoulderW * 1.18, shoulderY + s * 0.48, glvX, glvY);
+        ctx.stroke();
+
+        // 7. Pro Composite Goalie Stick (shaft, wide paddle, taped blade covering 5-hole)
+        ctx.save();
+        const heelX = cx - s * 0.36;
+        const heelY = cy - s * 0.08;
+        const toeX = cx + s * 0.78;
+        const toeY = cy - s * 0.05;
+
+        // Upper shaft above blocker
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = Math.max(2.5, s * 0.11);
+        ctx.beginPath();
+        ctx.moveTo(blkX - s * 0.26, blkY - s * 0.62);
+        ctx.lineTo(blkX, blkY);
+        ctx.stroke();
+        // White knob tape
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = Math.max(3, s * 0.14);
+        ctx.beginPath();
+        ctx.moveTo(blkX - s * 0.30, blkY - s * 0.68);
+        ctx.lineTo(blkX - s * 0.20, blkY - s * 0.50);
+        ctx.stroke();
+
+        // Wide goalie paddle (from blocker down to ice heel)
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = Math.max(4.5, s * 0.24);
         ctx.beginPath();
         ctx.moveTo(blkX, blkY);
-        ctx.lineTo(base.sx - s * 0.28, base.sy - s * 0.06);
-        ctx.lineTo(base.sx + s * 0.55, base.sy - s * 0.04);
+        ctx.lineTo(heelX, heelY);
+        ctx.stroke();
+        // Paddle trim stripe
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = Math.max(2, s * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(blkX, blkY);
+        ctx.lineTo(heelX, heelY);
         ctx.stroke();
 
-        // Blocker (Left side of screen = shooter's left)
-        ctx.fillStyle = '#f8fafc';
-        ctx.strokeStyle = '#0284c7';
+        // Taped blade resting on ice covering the five-hole
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = Math.max(4.5, s * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(heelX, heelY);
+        ctx.lineTo(toeX, toeY);
+        ctx.stroke();
+        // White tape strips on blade
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = Math.max(2, s * 0.10);
+        ctx.beginPath();
+        ctx.moveTo(heelX + s * 0.18, heelY + s * 0.01);
+        ctx.lineTo(toeX - s * 0.14, toeY);
+        ctx.stroke();
+        ctx.restore();
+
+        // 8. Pro Blocker (beveled 3D board + thumb shield)
+        ctx.save();
+        ctx.translate(blkX, blkY);
+        ctx.rotate(isBlocker ? -0.22 : -0.08);
+        const bw = s * 0.56;
+        const bh = s * 0.86;
+        const bGrad = ctx.createLinearGradient(-bw / 2, -bh / 2, bw / 2, bh / 2);
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = bGrad;
+        ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.roundRect(blkX - s * 0.24, blkY - s * 0.26, s * 0.44, s * 0.54, 4);
+        ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 5);
         ctx.fill();
         ctx.stroke();
+        // Blocker team accent
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(-bw / 2 + s * 0.07, -bh / 2 + s * 0.10, bw * 0.26, bh - s * 0.20);
+        ctx.restore();
 
-        // Catching Glove (Right side of screen = shooter's right)
-        const glvX = base.sx + s * (isGlove ? 1.18 : 0.82);
-        const glvY = torsoY + (isGlove ? -s * 0.34 : s * 0.18);
+        // 9. Pro Catching Glove / Trapper (fan shape + T-web pocket)
+        ctx.save();
+        ctx.translate(glvX, glvY);
+        ctx.rotate(isGlove ? 0.24 : 0.08);
+        // Cuff
         ctx.fillStyle = '#f8fafc';
-        ctx.strokeStyle = '#0284c7';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(glvX, glvY, s * 0.30, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, s * 0.44, s * 0.52, -0.15, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        // Outer perimeter blue trim
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = Math.max(2, s * 0.08);
         ctx.beginPath();
-        ctx.arc(glvX + s * 0.05, glvY - s * 0.05, s * 0.14, 0, Math.PI * 2);
+        ctx.arc(0, 0, s * 0.36, -Math.PI * 0.7, Math.PI * 0.55);
+        ctx.stroke();
+        // Open dark T-web pocket
         ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(s * 0.10, -s * 0.08, s * 0.20, s * 0.28, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        // Pocket lace crossbars
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.10, -s * 0.32);
+        ctx.lineTo(s * 0.10, s * 0.16);
+        ctx.moveTo(-s * 0.06, -s * 0.08);
+        ctx.lineTo(s * 0.26, -s * 0.08);
+        ctx.stroke();
+        ctx.restore();
+
+        // 10. Neck Guard & Contoured Pro Goalie Mask (Fiberglass shell + Cat-Eye Cage)
+        // Collar / dangler
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(cx - s * 0.26, shoulderY - s * 0.14, s * 0.52, s * 0.22, 4);
         ctx.fill();
 
-        // Goalie Mask / Helmet
-        const headY = torsoY - s * 0.28;
-        ctx.beginPath();
-        ctx.arc(base.sx, headY, s * 0.32, 0, Math.PI * 2);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fill();
-        ctx.strokeStyle = '#0284c7';
+        // Mask shell (contoured oval with tapered chin)
+        const mW = s * 0.38;
+        const mH = s * 0.48;
+        const maskGrad = ctx.createRadialGradient(cx - mW * 0.25, headY - mH * 0.3, s * 0.05, cx, headY, mH * 1.1);
+        maskGrad.addColorStop(0, '#ffffff');
+        maskGrad.addColorStop(0.7, '#e2e8f0');
+        maskGrad.addColorStop(1, '#94a3b8');
+
+        ctx.fillStyle = maskGrad;
+        ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 1.6;
-        ctx.stroke();
-        // Cage grille
-        ctx.fillStyle = '#1e293b';
         ctx.beginPath();
-        ctx.roundRect(base.sx - s * 0.18, headY - s * 0.06, s * 0.36, s * 0.24, 3);
+        ctx.moveTo(cx, headY - mH * 0.96);
+        ctx.bezierCurveTo(cx + mW * 1.15, headY - mH * 0.90, cx + mW * 1.05, headY + mH * 0.25, cx + mW * 0.52, headY + mH * 0.78);
+        ctx.quadraticCurveTo(cx, headY + mH * 1.06, cx - mW * 0.52, headY + mH * 0.78);
+        ctx.bezierCurveTo(cx - mW * 1.05, headY + mH * 0.25, cx - mW * 1.15, headY - mH * 0.90, cx, headY - mH * 0.96);
+        ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+
+        // Painted team stripes on mask crown
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.moveTo(cx - mW * 0.16, headY - mH * 0.92);
+        ctx.lineTo(cx + mW * 0.16, headY - mH * 0.92);
+        ctx.lineTo(cx + mW * 0.08, headY - mH * 0.26);
+        ctx.lineTo(cx - mW * 0.08, headY - mH * 0.26);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mask Face Opening & Metallic Cat-Eye Cage
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(cx - mW * 0.66, headY - mH * 0.20, mW * 1.32, mH * 0.62, s * 0.12);
+        ctx.fill();
+
         ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 0.9;
-        ctx.strokeRect(base.sx - s * 0.16, headY - s * 0.04, s * 0.32, s * 0.20);
+        ctx.lineWidth = Math.max(1, s * 0.032);
+        // Horizontal cage bars
+        [-0.04, 0.12, 0.28].forEach((f) => {
+          ctx.beginPath();
+          ctx.moveTo(cx - mW * 0.62, headY + mH * f);
+          ctx.lineTo(cx + mW * 0.62, headY + mH * f);
+          ctx.stroke();
+        });
+        // Vertical cage bars
+        [-0.36, 0, 0.36].forEach((f) => {
+          ctx.beginPath();
+          ctx.moveTo(cx + mW * f, headY - mH * 0.18);
+          ctx.lineTo(cx + mW * f, headY + mH * 0.40);
+          ctx.stroke();
+        });
 
         ctx.restore();
       }
@@ -1824,68 +2269,230 @@
         ctx.fillStyle = 'rgba(220, 38, 38, 0.65)';
         ctx.fill();
 
-        // 4. Regulation 6x4 ft NHL Hockey Net
+        // 4. Regulation 6x4 ft NHL Hockey Net (Curved Top-Shelf Frame + Deep Twine Mesh + 3D Posts)
         const nlB = project(-NET_W / 2, distFt, 0);
         const nrB = project(NET_W / 2, distFt, 0);
         const nlT = project(-NET_W / 2, distFt, NET_H);
         const nrT = project(NET_W / 2, distFt, NET_H);
-        const nbL = project(-NET_W / 2 * 0.84, distFt + 3.2, 0);
-        const nbR = project(NET_W / 2 * 0.84, distFt + 3.2, 0);
-        const nbLT = project(-NET_W / 2 * 0.84, distFt + 3.2, NET_H * 0.92);
-        const nbRT = project(NET_W / 2 * 0.84, distFt + 3.2, NET_H * 0.92);
 
-        // Net interior dark backdrop + white nylon mesh
+        // NHL net depth: ~1.8 ft at top shelf, curving down to ~3.33 ft at bottom base skirt
+        const topDepth = 1.85;
+        const botDepth = 3.35;
+        const nbL = project(-NET_W / 2 * 0.88, distFt + botDepth, 0);
+        const nbR = project(NET_W / 2 * 0.88, distFt + botDepth, 0);
+        const nbC = project(0, distFt + botDepth + 0.35, 0);
+        const nbLT = project(-NET_W / 2 * 0.88, distFt + topDepth, NET_H * 0.96);
+        const nbRT = project(NET_W / 2 * 0.88, distFt + topDepth, NET_H * 0.96);
+        const nbCT = project(0, distFt + topDepth + 0.25, NET_H * 0.96);
+
         ctx.save();
+
+        // Subtle ice shadow under the net base
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.20)';
+        ctx.beginPath();
+        ctx.moveTo(nlB.sx, nlB.sy);
+        ctx.lineTo(nbL.sx, nbL.sy);
+        ctx.quadraticCurveTo(nbC.sx, nbC.sy, nbR.sx, nbR.sy);
+        ctx.lineTo(nrB.sx, nrB.sy);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle ice reflection of red goal posts
+        const refGrad = ctx.createLinearGradient(0, nlB.sy, 0, nlB.sy + 22);
+        refGrad.addColorStop(0, 'rgba(220, 38, 38, 0.24)');
+        refGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = refGrad;
+        ctx.fillRect(nlB.sx - 3, nlB.sy, 6, 22);
+        ctx.fillRect(nrB.sx - 3, nrB.sy, 6, 22);
+
+        // Net interior depth shading
+        const netBg = ctx.createLinearGradient(0, nlT.sy, 0, nlB.sy);
+        netBg.addColorStop(0, 'rgba(15, 23, 42, 0.38)');
+        netBg.addColorStop(0.65, 'rgba(15, 23, 42, 0.20)');
+        netBg.addColorStop(1, 'rgba(15, 23, 42, 0.10)');
+        ctx.fillStyle = netBg;
         ctx.beginPath();
         ctx.moveTo(nlB.sx, nlB.sy);
         ctx.lineTo(nlT.sx, nlT.sy);
         ctx.lineTo(nrT.sx, nrT.sy);
         ctx.lineTo(nrB.sx, nrB.sy);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
         ctx.fill();
 
-        // Mesh grid lines (ripples slightly when a goal scores!)
-        const ripple = state.anim.netRipple > 0 ? Math.sin(state.anim.netRipple * 28) * 3.5 : 0;
-        ctx.strokeStyle = 'rgba(248, 250, 252, 0.52)';
-        ctx.lineWidth = 1;
-        for (let i = 1; i < 12; i++) {
-          const f = i / 12;
-          const xTop = nlT.sx + f * (nrT.sx - nlT.sx);
+        // White nylon twine mesh (back wall, top roof, and side panels) with goal ripple
+        const ripple = state.anim.netRipple > 0 ? Math.sin(state.anim.netRipple * 28) * 4.5 : 0;
+        ctx.strokeStyle = 'rgba(241, 245, 249, 0.56)';
+        ctx.lineWidth = 0.95;
+
+        // Back wall vertical twine
+        for (let i = 1; i < 16; i++) {
+          const f = i / 16;
+          const xTop = nbLT.sx + f * (nbRT.sx - nbLT.sx);
+          const yTop = nbLT.sy + Math.sin(f * Math.PI) * (nbCT.sy - nbLT.sy) * 0.4;
           const xBot = nbL.sx + f * (nbR.sx - nbL.sx);
+          const yBot = nbL.sy + Math.sin(f * Math.PI) * (nbC.sy - nbL.sy) * 0.4;
           ctx.beginPath();
-          ctx.moveTo(xTop, nlT.sy);
-          ctx.quadraticCurveTo((xTop + xBot) / 2 + ripple, (nlT.sy + nbL.sy) / 2, xBot, nbL.sy);
+          ctx.moveTo(xTop, yTop);
+          ctx.quadraticCurveTo((xTop + xBot) / 2 + ripple, (yTop + yBot) / 2, xBot, yBot);
           ctx.stroke();
         }
-        for (let j = 1; j < 8; j++) {
-          const f = j / 8;
-          const yL = nlT.sy + f * (nlB.sy - nlT.sy);
-          const yR = nrT.sy + f * (nrB.sy - nrT.sy);
+        // Back wall horizontal twine
+        for (let j = 1; j < 10; j++) {
+          const f = j / 10;
+          const lx = nbLT.sx + f * (nbL.sx - nbLT.sx);
+          const ly = nbLT.sy + f * (nbL.sy - nbLT.sy);
+          const rx = nbRT.sx + f * (nbR.sx - nbRT.sx);
+          const ry = nbRT.sy + f * (nbR.sy - nbRT.sy);
           ctx.beginPath();
-          ctx.moveTo(nlT.sx, yL);
-          ctx.quadraticCurveTo((nlT.sx + nrT.sx) / 2, yL + ripple * 0.6, nrT.sx, yR);
+          ctx.moveTo(lx, ly);
+          ctx.quadraticCurveTo((lx + rx) / 2, (ly + ry) / 2 + ripple * 0.65, rx, ry);
+          ctx.stroke();
+        }
+        // Left & right side panel mesh
+        for (let j = 1; j < 9; j++) {
+          const f = j / 9;
+          // Left side
+          ctx.beginPath();
+          ctx.moveTo(nlT.sx, nlT.sy + f * (nlB.sy - nlT.sy));
+          ctx.lineTo(nbLT.sx + f * (nbL.sx - nbLT.sx), nbLT.sy + f * (nbL.sy - nbLT.sy));
+          ctx.stroke();
+          // Right side
+          ctx.beginPath();
+          ctx.moveTo(nrT.sx, nrT.sy + f * (nrB.sy - nrT.sy));
+          ctx.lineTo(nbRT.sx + f * (nbR.sx - nbRT.sx), nbRT.sy + f * (nbR.sy - nbRT.sy));
+          ctx.stroke();
+        }
+        // Top roof mesh
+        for (let i = 1; i < 12; i++) {
+          const f = i / 12;
+          ctx.beginPath();
+          ctx.moveTo(nlT.sx + f * (nrT.sx - nlT.sx), nlT.sy);
+          ctx.lineTo(nbLT.sx + f * (nbRT.sx - nbLT.sx), nbLT.sy);
           ctx.stroke();
         }
 
-        // Back skirt frame
-        ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
-        ctx.lineWidth = 2;
+        // Center Rear Support Pipe (classic NHL vertical curved spine)
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.72)';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(nlB.sx, nlB.sy);
-        ctx.lineTo(nbL.sx, nbL.sy);
-        ctx.lineTo(nbR.sx, nbR.sy);
-        ctx.lineTo(nrB.sx, nrB.sy);
+        ctx.moveTo(nbCT.sx, nbCT.sy);
+        ctx.lineTo(nbC.sx, nbC.sy);
         ctx.stroke();
+
+        // Bottom White Padding Skirt along the back base
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.88)';
+        ctx.lineWidth = Math.max(4, nlB.scale * 0.14);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(nlB.sx + 2, nlB.sy - 1);
+        ctx.lineTo(nbL.sx, nbL.sy);
+        ctx.quadraticCurveTo(nbC.sx, nbC.sy, nbR.sx, nbR.sy);
+        ctx.lineTo(nrB.sx - 2, nrB.sy - 1);
+        ctx.stroke();
+
+        // Curved Red Top-Shelf Frame Bar
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.78)';
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(nlT.sx, nlT.sy);
         ctx.lineTo(nbLT.sx, nbLT.sy);
-        ctx.lineTo(nbRT.sx, nbRT.sy);
+        ctx.quadraticCurveTo(nbCT.sx, nbCT.sy, nbRT.sx, nbRT.sy);
         ctx.lineTo(nrT.sx, nrT.sy);
         ctx.stroke();
 
-        // Corner Sniper Target Rings when No Goalie mode is active
-        if (state.goalieDiff === 'none') {
+        // Corner Sniper Targets (4-Target Timed Blitz OR No-Goalie Practice)
+        if (state.mode === 'targets') {
+          const nowPulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.006);
+          CORNER_TARGETS.forEach((t) => {
+            const tp = project(t.x, distFt, t.z);
+            const rPx = tp.scale * t.r;
+            const isHit = state.targets.hits[t.id];
+
+            if (isHit) {
+              // Cleared target ghost ring + checkmark
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(tp.sx, tp.sy, rPx * 0.78, 0, Math.PI * 2);
+              ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+              ctx.setLineDash([4, 4]);
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.fillStyle = 'rgba(16, 185, 129, 0.85)';
+              ctx.font = `900 ${Math.max(10, Math.round(rPx * 0.55))}px Inter, sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('✓', tp.sx, tp.sy);
+              ctx.restore();
+            } else {
+              // Active 3D suspended foam bullseye target
+              ctx.save();
+              // Mounting straps to nearest post/crossbar
+              const anchorX = t.x < 0 ? nlT.sx : nrT.sx;
+              const anchorY = t.z > 2 ? nlT.sy : nlB.sy;
+              ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(tp.sx, tp.sy - rPx * 0.85);
+              ctx.lineTo(tp.sx, t.z > 2 ? nlT.sy : nlB.sy);
+              ctx.moveTo(tp.sx + (t.x < 0 ? -rPx * 0.85 : rPx * 0.85), tp.sy);
+              ctx.lineTo(anchorX, tp.sy);
+              ctx.stroke();
+
+              // Outer subtle glow
+              ctx.beginPath();
+              ctx.arc(tp.sx, tp.sy, rPx * (1.06 + nowPulse * 0.06), 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
+              ctx.fill();
+
+              // Outer white foam disc
+              ctx.beginPath();
+              ctx.arc(tp.sx, tp.sy, rPx, 0, Math.PI * 2);
+              ctx.fillStyle = '#f8fafc';
+              ctx.fill();
+              ctx.strokeStyle = '#dc2626';
+              ctx.lineWidth = Math.max(2.5, rPx * 0.14);
+              ctx.stroke();
+
+              // Middle red ring
+              ctx.beginPath();
+              ctx.arc(tp.sx, tp.sy, rPx * 0.62, 0, Math.PI * 2);
+              ctx.fillStyle = '#ef4444';
+              ctx.fill();
+
+              // Inner gold bullseye
+              ctx.beginPath();
+              ctx.arc(tp.sx, tp.sy, rPx * 0.28, 0, Math.PI * 2);
+              ctx.fillStyle = '#facc15';
+              ctx.fill();
+
+              // Corner label
+              ctx.fillStyle = '#0f172a';
+              ctx.font = `900 ${Math.max(8, Math.round(rPx * 0.28))}px Inter, sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(t.id, tp.sx, tp.sy);
+              ctx.restore();
+            }
+          });
+
+          // Shatter foam burst particles
+          state.targets.bursts.forEach((b) => {
+            const bp = project(b.x, distFt, b.z);
+            const prog = 1 - b.timer / 0.75;
+            const alpha = Math.max(0, b.timer / 0.75);
+            ctx.save();
+            for (let k = 0; k < 10; k++) {
+              const ang = (k / 10) * Math.PI * 2 + prog * 0.6;
+              const dist = bp.scale * (0.25 + prog * 1.35);
+              const px = bp.sx + Math.cos(ang) * dist;
+              const py = bp.sy + Math.sin(ang) * dist + prog * prog * 22;
+              ctx.fillStyle = k % 2 === 0 ? `rgba(248, 250, 252, ${alpha})` : `rgba(239, 68, 68, ${alpha})`;
+              ctx.fillRect(px - 3, py - 3, 6, 6);
+            }
+            ctx.restore();
+          });
+        } else if (state.goalieDiff === 'none') {
           [[-2.25, 3.25], [2.25, 3.25], [-2.25, 0.75], [2.25, 0.75]].forEach(([tx, tz]) => {
             const tp = project(tx, distFt, tz);
             ctx.beginPath();
@@ -1900,16 +2507,31 @@
           });
         }
 
-        // Front Red Steel Posts & Crossbar
-        ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 5;
+        // Front 3D Tubular Red Steel Posts & Crossbar (with metallic highlight)
+        const postW = Math.max(5.5, nlB.scale * 0.14);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        // Outer dark red shadow edge
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = postW + 1.6;
         ctx.beginPath();
         ctx.moveTo(nlB.sx, nlB.sy);
         ctx.lineTo(nlT.sx, nlT.sy);
         ctx.lineTo(nrT.sx, nrT.sy);
         ctx.lineTo(nrB.sx, nrB.sy);
+        ctx.stroke();
+        // Main vibrant NHL red pipe
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = postW;
+        ctx.stroke();
+        // Glossy specular highlight along steel pipe
+        ctx.strokeStyle = 'rgba(254, 202, 202, 0.55)';
+        ctx.lineWidth = Math.max(1.2, postW * 0.24);
+        ctx.beginPath();
+        ctx.moveTo(nlB.sx - postW * 0.15, nlB.sy);
+        ctx.lineTo(nlT.sx - postW * 0.15, nlT.sy - postW * 0.12);
+        ctx.lineTo(nrT.sx + postW * 0.15, nrT.sy - postW * 0.12);
+        ctx.lineTo(nrB.sx + postW * 0.15, nrB.sy);
         ctx.stroke();
         ctx.restore();
 
@@ -2032,6 +2654,29 @@
         ctx.fillText('FIVE-HOLE / CENTER', leftX + netWpx * 0.5, topY - 10);
         ctx.fillText('GLOVE SIDE', leftX + netWpx * 0.83, topY - 10);
 
+        // Draw 4-Target Blitz targets on 2D Net Chart
+        if (state.mode === 'targets') {
+          CORNER_TARGETS.forEach((t) => {
+            const p = toNetXY(t.x, t.z);
+            const rPx = (t.r / NET_W) * netWpx;
+            const isHit = state.targets.hits[t.id];
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, rPx, 0, Math.PI * 2);
+            ctx.fillStyle = isHit ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.22)';
+            ctx.fill();
+            ctx.strokeStyle = isHit ? '#10b981' : '#ef4444';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = isHit ? '#34d399' : '#fde047';
+            ctx.font = '800 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(isHit ? '✓' : t.id, p.sx, p.sy);
+            ctx.restore();
+          });
+        }
+
         // Plot all logged shots
         state.shots.forEach((s) => {
           const p = toNetXY(s.netX, s.netZ);
@@ -2092,8 +2737,22 @@
         if (state.anim.goalLampTimer > 0) state.anim.goalLampTimer = Math.max(0, state.anim.goalLampTimer - dt);
         if (state.anim.netRipple > 0) state.anim.netRipple = Math.max(0, state.anim.netRipple - dt);
 
+        // Live 4-Target Blitz stopwatch & shatter bursts
+        if (state.targets.status === 'running') {
+          state.targets.elapsedMs = performance.now() - state.targets.startTimeMs;
+          const tStr = formatTargetTime(state.targets.elapsedMs);
+          const elMain = document.getElementById('tg-timer');
+          const elFs = document.getElementById('fs-tg-timer');
+          if (elMain) elMain.textContent = tStr;
+          if (elFs) elFs.textContent = tStr;
+        }
+        if (state.targets.bursts.length > 0) {
+          state.targets.bursts.forEach((b) => { b.timer -= dt; });
+          state.targets.bursts = state.targets.bursts.filter((b) => b.timer > 0);
+        }
+
         // 2. Update Random-Moving Goalie
-        if (state.goalieDiff !== 'none') {
+        if ((state.goalieDiff !== 'none' && state.mode !== 'targets')) {
           const g = state.goalie;
           if (g.stanceTimer > 0) {
             // Goalie actively reacting to a shot or holding save pose
@@ -2288,18 +2947,203 @@
         renderShootoutBanner();
       }
 
+      function formatTargetTime(ms) {
+        const secs = Math.max(0, ms) / 1000;
+        return `${secs.toFixed(2).padStart(5, '0')}s`;
+      }
+
+      function loadTargetLeaderboard() {
+        try {
+          const raw = localStorage.getItem(TARGET_LB_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) state.targets.leaderboard = parsed;
+          }
+          const savedName = localStorage.getItem(TARGET_NAME_KEY);
+          if (savedName) state.targets.playerName = savedName;
+        } catch (_) {}
+        const inpMain = document.getElementById('tg-player-name');
+        const inpFs = document.getElementById('fs-tg-player-name');
+        if (inpMain) inpMain.value = state.targets.playerName;
+        if (inpFs) inpFs.value = state.targets.playerName;
+      }
+
+      function saveTargetLeaderboard() {
+        try {
+          localStorage.setItem(TARGET_LB_KEY, JSON.stringify(state.targets.leaderboard));
+        } catch (_) {}
+      }
+
+      function syncTargetPlayerName(val) {
+        const clean = val.slice(0, 20);
+        state.targets.playerName = clean;
+        try { localStorage.setItem(TARGET_NAME_KEY, clean); } catch (_) {}
+        const inpMain = document.getElementById('tg-player-name');
+        const inpFs = document.getElementById('fs-tg-player-name');
+        if (inpMain && inpMain.value !== clean) inpMain.value = clean;
+        if (inpFs && inpFs.value !== clean) inpFs.value = clean;
+
+        // If a run just finished, allow live updating that entry's player name
+        if (state.targets.status === 'finished' && state.targets.lastEntryId) {
+          const entry = state.targets.leaderboard.find((e) => e.id === state.targets.lastEntryId);
+          if (entry) {
+            entry.name = clean.trim() || 'Anonymous';
+            saveTargetLeaderboard();
+            renderTargetLeaderboard();
+          }
+        }
+      }
+
+      function recordTargetLeaderboardEntry() {
+        const tg = state.targets;
+        const name = (tg.playerName || '').trim() || 'Anonymous';
+        const avgMph = tg.shots > 0 ? tg.speedSum / tg.shots : 0;
+        const entry = {
+          id: Date.now() + Math.random(),
+          name,
+          timeMs: Math.round(tg.elapsedMs),
+          shots: tg.shots,
+          avgMph: Number(avgMph.toFixed(1)),
+          dateStr: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        tg.leaderboard.push(entry);
+        tg.leaderboard.sort((a, b) => a.timeMs - b.timeMs || a.shots - b.shots);
+        if (tg.leaderboard.length > 50) tg.leaderboard = tg.leaderboard.slice(0, 50);
+        tg.lastEntryId = entry.id;
+        saveTargetLeaderboard();
+        const rank = tg.leaderboard.findIndex((e) => e.id === entry.id) + 1;
+        return rank;
+      }
+
+      function resetTargetGame(announce = true) {
+        const tg = state.targets;
+        tg.status = 'ready';
+        tg.startTimeMs = 0;
+        tg.elapsedMs = 0;
+        tg.shots = 0;
+        tg.speedSum = 0;
+        tg.hits = { TL: false, TR: false, BL: false, BR: false };
+        tg.bursts = [];
+        tg.lastEntryId = null;
+        renderTargetsUI();
+        if (announce) showToast('4-Target Blitz ready — fire your first shot to start the clock!');
+      }
+
+      function renderTargetLeaderboard() {
+        const tbody = document.getElementById('tg-leaderboard-body');
+        const countEl = document.getElementById('tg-lb-count');
+        if (!tbody) return;
+        const lb = state.targets.leaderboard;
+        if (countEl) countEl.textContent = `${lb.length} ${lb.length === 1 ? 'run' : 'runs'} logged`;
+
+        if (lb.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-3 px-3 text-center text-slate-500">Hit all 4 targets to post the first time on the leaderboard!</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = lb.map((e, idx) => {
+          const rank = idx + 1;
+          const isLatest = e.id === state.targets.lastEntryId;
+          const badgeCls = rank === 1
+            ? 'bg-amber-400 text-slate-950'
+            : rank === 2
+              ? 'bg-slate-300 text-slate-950'
+              : rank === 3
+                ? 'bg-amber-700 text-amber-100'
+                : 'bg-slate-800 text-slate-300';
+          const spdVal = state.units === 'metric' ? `${(e.avgMph * 1.60934).toFixed(1)} km/h` : `${e.avgMph.toFixed(1)} mph`;
+          const safeName = String(e.name).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+          return `<tr class="${isLatest ? 'bg-emerald-500/15' : 'hover:bg-slate-900/60'}">
+            <td class="py-1.5 px-2.5"><span class="inline-flex items-center justify-center w-5 h-5 rounded-md text-[10px] font-black ${badgeCls}">#${rank}</span></td>
+            <td class="py-1.5 px-2.5 font-bold text-white">${safeName}${isLatest ? ' <span class="text-[10px] text-emerald-400 font-extrabold">NEW</span>' : ''}</td>
+            <td class="py-1.5 px-2.5 font-black text-amber-300">${formatTargetTime(e.timeMs)}</td>
+            <td class="py-1.5 px-2.5 text-sky-300 font-semibold">${e.shots}</td>
+            <td class="py-1.5 px-2.5 text-slate-300">${spdVal}</td>
+            <td class="py-1.5 px-2.5 text-right text-slate-500 text-[11px]">${e.dateStr}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      function renderTargetsUI() {
+        const tg = state.targets;
+        const hitCount = CORNER_TARGETS.filter((t) => tg.hits[t.id]).length;
+        const tStr = formatTargetTime(tg.elapsedMs);
+
+        const elTimer = document.getElementById('tg-timer');
+        const elShots = document.getElementById('tg-shots');
+        const elSub = document.getElementById('tg-sub');
+        if (elTimer) {
+          elTimer.textContent = tStr;
+          elTimer.className = `text-2xl sm:text-3xl font-black leading-none ${tg.status === 'finished' ? 'text-emerald-400' : 'text-amber-400'}`;
+        }
+        if (elShots) elShots.textContent = tg.shots;
+        if (elSub) {
+          if (tg.status === 'ready') elSub.textContent = 'Clock starts on your first shot. Shatter all 4 corner targets as fast as you can!';
+          else if (tg.status === 'running') elSub.textContent = `Clock running! ${4 - hitCount} target${4 - hitCount === 1 ? '' : 's'} remaining — keep firing!`;
+          else elSub.textContent = `CLEARED in ${tStr} (${tg.shots} shots)! Change name for next shooter or hit New Run.`;
+        }
+
+        CORNER_TARGETS.forEach((t) => {
+          const chip = document.getElementById(`tg-chip-${t.id}`);
+          if (!chip) return;
+          if (tg.hits[t.id]) {
+            chip.className = 'px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-[10px] font-black text-emerald-300';
+            chip.textContent = `${t.id} ✓`;
+          } else {
+            chip.className = 'px-2 py-1 rounded-lg bg-slate-900 border border-rose-500/50 text-[10px] font-black text-rose-300';
+            chip.textContent = t.id;
+          }
+        });
+
+        // Fullscreen HUD sync
+        const fsTimer = document.getElementById('fs-tg-timer');
+        const fsHits = document.getElementById('fs-tg-hits');
+        const fsShots = document.getElementById('fs-tg-shots');
+        if (fsTimer) fsTimer.textContent = tStr;
+        if (fsHits) fsHits.textContent = `${hitCount}/4`;
+        if (fsShots) fsShots.textContent = tg.shots;
+
+        const fsComplete = document.getElementById('fs-tg-complete');
+        if (fsComplete) {
+          const showOverlay = state.mode === 'targets' && tg.status === 'finished';
+          fsComplete.classList.toggle('hidden', !showOverlay);
+          if (showOverlay) {
+            const rank = tg.leaderboard.findIndex((e) => e.id === tg.lastEntryId) + 1;
+            document.getElementById('fs-tg-final-time').textContent = tStr;
+            document.getElementById('fs-tg-final-meta').textContent = `${tg.shots} shots · Rank #${rank || 1} on Leaderboard`;
+          }
+        }
+
+        renderTargetLeaderboard();
+      }
+
       function setMode(nextMode) {
         state.mode = nextMode;
-        const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition';
-        const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+        const activeCls = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition';
+        const idleCls = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
         document.getElementById('tab-skate').className = nextMode === 'skate' ? activeCls : idleCls;
         document.getElementById('tab-shootout').className = nextMode === 'shootout' ? activeCls : idleCls;
+        document.getElementById('tab-targets').className = nextMode === 'targets' ? activeCls : idleCls;
         document.getElementById('tab-setup').className = nextMode === 'setup' ? activeCls : idleCls;
 
         document.getElementById('view-play').classList.toggle('hidden', nextMode === 'setup');
         document.getElementById('view-setup').classList.toggle('hidden', nextMode !== 'setup');
         document.getElementById('shootout-banner').classList.toggle('hidden', nextMode !== 'shootout');
+        document.getElementById('targets-banner').classList.toggle('hidden', nextMode !== 'targets');
+
+        const tgPill = document.getElementById('fs-tg-pill');
+        if (tgPill) {
+          tgPill.classList.toggle('hidden', nextMode !== 'targets');
+          tgPill.classList.toggle('inline-flex', nextMode === 'targets');
+        }
+        const soPill = document.getElementById('fs-so-pill');
+        if (soPill) {
+          soPill.classList.toggle('hidden', nextMode !== 'shootout');
+          soPill.classList.toggle('inline-flex', nextMode === 'shootout');
+        }
+
         renderShootoutBanner();
+        renderTargetsUI();
       }
 
       function setView(nextView) {
@@ -2311,25 +3155,34 @@
         document.getElementById('btn-fs-view-toggle').textContent = nextView === 'rink' ? 'Net Chart' : '3D Rink';
       }
 
-      let rinkStageHome = null;
+      let _rinkStageHomeParent = null;
+      let _rinkStageHomeNext = null;
 
       function setFullscreen(enable) {
+        if (state.isFullscreen === enable) return;
         state.isFullscreen = enable;
         const stage = document.getElementById('rink-stage');
         const hud = document.getElementById('fs-hud');
         const soPill = document.getElementById('fs-so-pill');
         if (enable) {
-          // Move stage out of .glass-card (whose backdrop-filter traps position: fixed)
-          if (!rinkStageHome) {
-            rinkStageHome = { parent: stage.parentNode, nextSibling: stage.nextSibling };
-          }
-          if (stage.parentNode !== document.body) {
+          // Move stage out of .glass-card (whose backdrop-filter traps position:fixed)
+          if (stage.parentElement !== document.body) {
+            _rinkStageHomeParent = stage.parentElement;
+            _rinkStageHomeNext = stage.nextSibling;
             document.body.appendChild(stage);
           }
-          stage.className = 'fixed inset-0 z-[9999] w-screen h-[100dvh] bg-slate-950 overflow-hidden';
+          stage.className = 'is-fs-stage bg-slate-950 overflow-hidden';
           hud.classList.remove('hidden');
           soPill.classList.toggle('hidden', state.mode !== 'shootout');
           soPill.classList.toggle('inline-flex', state.mode === 'shootout');
+          const tgPill = document.getElementById('fs-tg-pill');
+          if (tgPill) {
+            tgPill.classList.toggle('hidden', state.mode !== 'targets');
+            tgPill.classList.toggle('inline-flex', state.mode === 'targets');
+          }
+          const fsGoalieSel = document.getElementById('select-goalie-fs');
+          if (fsGoalieSel) fsGoalieSel.classList.toggle('hidden', state.mode === 'targets');
+          renderTargetsUI();
           document.body.style.overflow = 'hidden';
           try {
             const reqFs = stage.requestFullscreen || stage.webkitRequestFullscreen;
@@ -2339,16 +3192,16 @@
             }
           } catch (_) {}
         } else {
-          if (rinkStageHome && stage.parentNode === document.body) {
-            if (rinkStageHome.nextSibling && rinkStageHome.nextSibling.parentNode === rinkStageHome.parent) {
-              rinkStageHome.parent.insertBefore(stage, rinkStageHome.nextSibling);
-            } else {
-              rinkStageHome.parent.appendChild(stage);
-            }
-          }
           stage.className = 'relative w-full h-72 sm:h-96 rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80';
           hud.classList.add('hidden');
           document.body.style.overflow = '';
+          if (_rinkStageHomeParent && stage.parentElement === document.body) {
+            if (_rinkStageHomeNext && _rinkStageHomeNext.parentNode === _rinkStageHomeParent) {
+              _rinkStageHomeParent.insertBefore(stage, _rinkStageHomeNext);
+            } else {
+              _rinkStageHomeParent.appendChild(stage);
+            }
+          }
           try {
             const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
             if ((document.fullscreenElement || document.webkitFullscreenElement) && exitFs) {
@@ -2382,7 +3235,25 @@
       function initEvents() {
         document.getElementById('tab-skate').addEventListener('click', () => setMode('skate'));
         document.getElementById('tab-shootout').addEventListener('click', () => setMode('shootout'));
+        document.getElementById('tab-targets').addEventListener('click', () => setMode('targets'));
         document.getElementById('tab-setup').addEventListener('click', () => setMode('setup'));
+
+        // 4-Target Blitz events
+        document.getElementById('tg-player-name').addEventListener('input', (e) => syncTargetPlayerName(e.target.value));
+        document.getElementById('fs-tg-player-name').addEventListener('input', (e) => syncTargetPlayerName(e.target.value));
+        document.getElementById('btn-tg-reset').addEventListener('click', () => resetTargetGame(true));
+        document.getElementById('btn-fs-tg-reset').addEventListener('click', () => resetTargetGame(true));
+        document.getElementById('btn-fs-tg-again').addEventListener('click', () => resetTargetGame(true));
+        document.getElementById('btn-tg-clear-lb').addEventListener('click', () => {
+          if (state.targets.leaderboard.length === 0) return;
+          if (confirm('Clear all 4-Target Blitz leaderboard scores?')) {
+            state.targets.leaderboard = [];
+            state.targets.lastEntryId = null;
+            saveTargetLeaderboard();
+            renderTargetLeaderboard();
+            showToast('Leaderboard cleared.');
+          }
+        });
 
         document.getElementById('btn-connect-r10').addEventListener('click', toggleConnectR10);
         document.getElementById('btn-wake-r10').addEventListener('click', armGarminR10);
@@ -2553,10 +3424,12 @@
       }
 
       window.addEventListener('load', () => {
+        loadTargetLeaderboard();
         initEvents();
         renderMetrics(null);
         renderSummary();
         renderShootoutBanner();
+        renderTargetsUI();
         renderShotTable();
         requestAnimationFrame(animationLoop);
       });
