@@ -1,0 +1,2536 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>R10 Rink Sniper — Garmin Approach R10 Hockey Shot Tracker &amp; Goalie Trainer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #0c192c 0%, #050a14 62%, #02060d 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      box-shadow: 0 10px 30px -12px rgba(2, 6, 23, 0.8);
+    }
+    .stat-glow-cyan { box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.25), 0 0 24px -10px rgba(56, 189, 248, 0.35); }
+    .stat-glow-emerald { box-shadow: inset 0 1px 0 rgba(52, 211, 153, 0.25), 0 0 24px -10px rgba(52, 211, 153, 0.35); }
+    .stat-glow-rose { box-shadow: inset 0 1px 0 rgba(251, 113, 133, 0.25), 0 0 24px -10px rgba(251, 113, 133, 0.35); }
+    .stat-glow-amber { box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.25), 0 0 24px -10px rgba(251, 191, 36, 0.35); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+    .pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+    @keyframes goalLampFlash {
+      0%, 100% { box-shadow: 0 0 14px 4px rgba(239, 68, 68, 0.85); opacity: 1; }
+      50% { box-shadow: 0 0 30px 10px rgba(239, 68, 68, 1); opacity: 0.55; }
+    }
+    .goal-lamp-active { animation: goalLampFlash 0.28s ease-in-out infinite; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
+          <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="14" rx="8" ry="4"></ellipse>
+            <path d="M4 14v3c0 2.2 3.6 4 8 4s8-1.8 8-4v-3"></path>
+            <path d="M12 4v6"></path>
+            <path d="M8 6l4-2 4 2"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">R10 Rink Sniper</h1>
+            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-[10px] font-bold text-sky-300 uppercase">Garmin R10</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Puck Radar Tracker &amp; Live Goalie Challenge</p>
+        </div>
+      </div>
+
+      <!-- Mode Tabs -->
+      <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button id="tab-skate" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition">Free Skate</button>
+        <button id="tab-shootout" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">10-Shot Shootout</button>
+        <button id="tab-setup" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">R10 Setup</button>
+      </nav>
+
+      <!-- Quick Controls & BLE Connect -->
+      <div class="flex items-center gap-2">
+        <select id="select-goalie-diff" aria-label="Goalie Difficulty" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-100 focus:outline-none focus:border-sky-400">
+          <option value="beer">Goalie: Beer League</option>
+          <option value="junior" selected>Goalie: Junior</option>
+          <option value="pro">Goalie: NHL Pro</option>
+          <option value="none">No Goalie (Targets)</option>
+        </select>
+
+        <select id="select-shot-dist" aria-label="Shot Distance" class="hidden md:block px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-100 focus:outline-none focus:border-sky-400">
+          <option value="15">15 ft (Crease)</option>
+          <option value="25" selected>25 ft (Low Slot)</option>
+          <option value="35">35 ft (High Slot)</option>
+          <option value="45">45 ft (Blue Line)</option>
+        </select>
+
+        <button id="btn-unit-toggle" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">MPH</button>
+
+        <button id="btn-wake-r10" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-bold transition">
+          Wake R10
+        </button>
+
+        <button id="btn-connect-r10" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-sky-500/20 transition">
+          <span id="r10-status-dot" class="w-2 h-2 rounded-full bg-slate-950/60"></span>
+          <span id="r10-connect-label">Pair R10</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 translate-y-3 transition-all duration-300 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-sky-500/40 text-xs font-semibold text-slate-100 shadow-2xl max-w-md text-center">
+    Ready
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-5 space-y-5">
+
+    <!-- RADAR STATUS STRIP -->
+    <div class="glass-card rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div id="radar-pill" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold">
+          <span id="radar-pill-dot" class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+          <span id="radar-pill-text">Simulator Mode Ready</span>
+        </div>
+        <span id="device-meta-text" class="text-xs text-slate-400">No Garmin R10 paired — pair via Bluetooth or fire simulated shots at the live goalie.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-audio-toggle" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-sky-300 transition">SFX: ON</button>
+        <button id="btn-voice-toggle" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-400 transition">Voice: OFF</button>
+      </div>
+    </div>
+
+    <!-- 10-SHOT SHOOTOUT BANNER (visible only in Shootout mode) -->
+    <section id="shootout-banner" class="hidden glass-card rounded-2xl p-4 border border-rose-500/30 bg-gradient-to-r from-slate-900/90 via-rose-950/25 to-slate-900/90">
+      <div class="flex flex-wrap items-center justify-between gap-3 tabular-nums">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-400 font-black text-lg">10</div>
+          <div>
+            <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">10-Shot Shootout Challenge</h2>
+            <p id="shootout-sub" class="text-xs text-slate-400">Beat the moving goalie across 10 shots. Top corners &amp; quick releases score most!</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 sm:gap-6">
+          <div class="text-center">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Goals</div>
+            <div id="so-goals" class="text-2xl sm:text-3xl font-black text-emerald-400">0</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Shots Left</div>
+            <div id="so-left" class="text-2xl sm:text-3xl font-black text-amber-400">10</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Saves</div>
+            <div id="so-saves" class="text-2xl sm:text-3xl font-black text-rose-400">0</div>
+          </div>
+          <div class="text-center hidden sm:block">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Best Round</div>
+            <div id="so-best" class="text-2xl sm:text-3xl font-black text-sky-400">0/10</div>
+          </div>
+          <button id="btn-so-reset" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition">New Shootout</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAY VIEW (FREE SKATE & SHOOTOUT) -->
+    <div id="view-play" class="space-y-5">
+
+      <!-- 4 Primary Telemetry Cards -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
+        <div class="glass-card stat-glow-cyan rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 font-medium">
+            <span>Puck Speed</span>
+            <span id="badge-rocket" class="hidden px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold uppercase">Rocket</span>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="metric-speed" class="text-3xl sm:text-4xl font-black text-sky-400 tracking-tight">—</span>
+            <span class="unit-speed text-xs font-semibold text-slate-400">mph</span>
+          </div>
+          <div id="metric-speed-sub" class="text-[11px] text-slate-500 mt-1">Session Max: —</div>
+        </div>
+
+        <div class="glass-card stat-glow-emerald rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 font-medium">
+            <span>Shot Result</span>
+            <span id="badge-outcome" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold uppercase">Ready</span>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="metric-zone" class="text-xl sm:text-2xl font-black text-emerald-400 tracking-tight truncate">—</span>
+          </div>
+          <div id="metric-result-sub" class="text-[11px] text-slate-500 mt-1">Shooting %: — · Goals: 0</div>
+        </div>
+
+        <div class="glass-card stat-glow-amber rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 font-medium">
+            <span>Launch &amp; Aim</span>
+            <span id="metric-aim-badge" class="text-[10px] font-semibold text-slate-400">Center</span>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-1">
+            <span id="metric-la" class="text-3xl sm:text-4xl font-black text-amber-400 tracking-tight">—</span>
+            <span class="text-xs font-semibold text-slate-400">°</span>
+          </div>
+          <div id="metric-la-sub" class="text-[11px] text-slate-500 mt-1">Horizontal: — · Net H: —</div>
+        </div>
+
+        <div class="glass-card stat-glow-rose rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 font-medium">
+            <span>Time to Net</span>
+            <span id="metric-dist-tag" class="text-[10px] font-semibold text-slate-400">25 ft</span>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="metric-ttn" class="text-3xl sm:text-4xl font-black text-rose-400 tracking-tight">—</span>
+            <span class="text-xs font-semibold text-slate-400">ms</span>
+          </div>
+          <div id="metric-goalie-sub" class="text-[11px] text-slate-500 mt-1">Goalie Save %: —</div>
+        </div>
+      </section>
+
+      <!-- Main Rink Visualizer + Controls -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <!-- Left 8 Cols: Live 3D Rink + Goalie Canvas -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="glass-card rounded-2xl p-3 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-white">Live Goalie &amp; Puck Tracker</h2>
+                <span id="rink-dim-label" class="text-[11px] text-slate-400">NHL Net 6×4 ft · 25 ft Slot</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+                  <button id="btn-view-rink" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-500 text-slate-950 transition">3D Rink</button>
+                  <button id="btn-view-net" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-300 hover:text-white transition">Net Chart</button>
+                </div>
+                <button id="btn-fullscreen" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-sky-300 transition">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                  <span class="hidden sm:inline">Full Screen</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Rink Stage -->
+            <div id="rink-stage" class="relative w-full h-72 sm:h-96 rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80">
+              <canvas id="rink-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+              <!-- Outcome Banner -->
+              <div id="shot-callout" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 opacity-0 transition-all duration-300 px-4 py-1.5 rounded-full bg-slate-950/90 border border-emerald-400/50 text-emerald-300 font-black text-sm tracking-wide shadow-xl z-20">
+                GOAL!
+              </div>
+
+              <!-- Full Screen Broadcast HUD -->
+              <div id="fs-hud" class="hidden pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-3 sm:p-5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-xs font-bold text-slate-200 shadow-lg">
+                      <span id="fs-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 pulse-dot"></span>
+                      <span id="fs-status-text">Simulator Mode</span>
+                    </div>
+                    <div id="fs-so-pill" class="hidden items-center gap-3 px-3 py-1.5 rounded-full bg-rose-500/20 backdrop-blur-md border border-rose-400/40 text-xs font-extrabold text-rose-200 tabular-nums shadow-lg">
+                      <span>GOALS: <strong id="fs-so-goals" class="text-emerald-300">0</strong></span>
+                      <span>LEFT: <strong id="fs-so-left" class="text-amber-300">10</strong></span>
+                    </div>
+                  </div>
+                  <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+                    <select id="select-goalie-fs" aria-label="Goalie Difficulty Fullscreen" class="px-2.5 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-xs font-bold text-slate-100 shadow-lg">
+                      <option value="beer">Beer League</option>
+                      <option value="junior" selected>Junior</option>
+                      <option value="pro">NHL Pro</option>
+                      <option value="none">No Goalie</option>
+                    </select>
+                    <button id="btn-fs-view-toggle" class="px-3 py-1.5 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-slate-700/80 text-xs font-bold text-sky-300 shadow-lg transition">Net Chart</button>
+                    <button id="btn-fs-sim" class="px-3 py-1.5 rounded-xl bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg transition">Sim Shot</button>
+                    <button id="btn-fs-exit" class="px-3 py-1.5 rounded-xl bg-slate-950/90 hover:bg-rose-500/25 border border-slate-700/80 text-xs font-bold text-white shadow-lg transition">Exit</button>
+                  </div>
+                </div>
+
+                <!-- Bottom Full Screen Telemetry Bar -->
+                <div class="pointer-events-auto w-full max-w-4xl mx-auto">
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-slate-700/70 p-3 sm:p-4 shadow-2xl tabular-nums">
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Puck Speed</span>
+                      <div class="flex items-baseline gap-1 mt-0.5">
+                        <span id="fs-speed" class="text-2xl sm:text-4xl font-black text-sky-400 leading-none">—</span>
+                        <span class="unit-speed text-xs font-bold text-slate-400">mph</span>
+                      </div>
+                    </div>
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Result</span>
+                      <div id="fs-result" class="text-xl sm:text-2xl font-black text-emerald-400 leading-tight mt-0.5 truncate">—</div>
+                    </div>
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Zone</span>
+                      <div id="fs-zone" class="text-base sm:text-xl font-black text-amber-400 leading-tight mt-1 truncate">—</div>
+                    </div>
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Time to Net</span>
+                      <div class="flex items-baseline gap-1 mt-0.5">
+                        <span id="fs-ttn" class="text-2xl sm:text-4xl font-black text-rose-400 leading-none">—</span>
+                        <span class="text-xs font-bold text-slate-400">ms</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-2">Tip: Tap or click anywhere on the net in <strong>3D Rink</strong> view to fire a quick test shot right at that spot while the goalie moves, or connect your Garmin R10 for real puck shots.</p>
+          </div>
+        </div>
+
+        <!-- Right 4 Cols: Radar Simulator & Shot Controls -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-card rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">Shot Simulator &amp; Quick Fire</h3>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-sky-300">Goalie Live</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-sim-wrister" class="px-3 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition shadow-lg shadow-sky-500/20">
+                Wrist Shot
+              </button>
+              <button id="btn-sim-slapper" class="px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition shadow-lg shadow-amber-500/20">
+                Slap Shot
+              </button>
+              <button id="btn-sim-topshelf" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs transition">
+                Top Shelf Snipe
+              </button>
+              <button id="btn-sim-fivehole" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs transition">
+                Five-Hole Snap
+              </button>
+            </div>
+
+            <!-- Custom Shot Sliders -->
+            <div class="pt-2 border-t border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-medium">Custom Speed</span>
+                <span id="lbl-custom-speed" class="font-bold text-sky-400 tabular-nums">72 mph</span>
+              </div>
+              <input id="slider-speed" type="range" min="25" max="108" value="72" class="w-full accent-sky-400" />
+
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-medium">Elevation Angle</span>
+                <span id="lbl-custom-la" class="font-bold text-amber-400 tabular-nums">8°</span>
+              </div>
+              <input id="slider-la" type="range" min="0" max="22" step="0.5" value="8" class="w-full accent-amber-400" />
+
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-medium">Horizontal Aim (L / R)</span>
+                <span id="lbl-custom-aim" class="font-bold text-emerald-400 tabular-nums">0.0°</span>
+              </div>
+              <input id="slider-aim" type="range" min="-14" max="14" step="0.5" value="0" class="w-full accent-emerald-400" />
+
+              <button id="btn-sim-custom" class="w-full py-2 rounded-xl bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">
+                Fire Custom Shot
+              </button>
+            </div>
+          </div>
+
+          <!-- Session Summary Card -->
+          <div class="glass-card rounded-2xl p-4 space-y-3 tabular-nums">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">Session Summary</h3>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-export-csv" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 transition">CSV</button>
+                <button id="btn-clear-session" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-[11px] font-semibold text-rose-300 transition">Reset</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Shots</div>
+                <div id="sum-shots" class="text-lg font-black text-white">0</div>
+              </div>
+              <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Goals</div>
+                <div id="sum-goals" class="text-lg font-black text-emerald-400">0</div>
+              </div>
+              <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Saves</div>
+                <div id="sum-saves" class="text-lg font-black text-rose-400">0</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Avg Speed</div>
+                <div id="sum-avg-speed" class="text-base font-black text-sky-400">—</div>
+              </div>
+              <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Shot Accuracy</div>
+                <div id="sum-on-net" class="text-base font-black text-amber-400">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shot History Table -->
+      <section class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-white">Recent Shots</h3>
+          <span id="history-count" class="text-xs text-slate-400">0 shots logged</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs tabular-nums">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
+                <th class="py-2 pr-3">#</th>
+                <th class="py-2 pr-3">Outcome</th>
+                <th class="py-2 pr-3">Speed</th>
+                <th class="py-2 pr-3">Launch</th>
+                <th class="py-2 pr-3">Aim</th>
+                <th class="py-2 pr-3">Target Zone</th>
+                <th class="py-2 pr-3">Goalie Move</th>
+                <th class="py-2">Time</th>
+              </tr>
+            </thead>
+            <tbody id="shot-table-body" class="divide-y divide-slate-800/60">
+              <tr><td colspan="8" class="py-6 text-center text-slate-500">No shots yet — pair your Garmin R10 or tap the net to take a shot.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- SETUP & R10 RADAR VIEW -->
+    <div id="view-setup" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Rink & Puck Calibration -->
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <h2 class="text-base font-extrabold text-white">Hockey Radar Calibration</h2>
+          <p class="text-xs text-slate-400 leading-relaxed">Place your <strong>Garmin Approach R10</strong> 6–8 feet directly behind the puck on a level tripod pointing down the shooting lane toward the net. Keep the Garmin Golf app closed on your phone before tapping <strong>Pair R10</strong>.</p>
+
+          <div class="space-y-3 pt-1">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-semibold">Shooting Distance to Net</span>
+                <span id="lbl-setup-dist" class="font-bold text-sky-400">25 ft</span>
+              </div>
+              <input id="slider-setup-dist" type="range" min="12" max="55" value="25" class="w-full accent-sky-400" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-semibold">Radar Yaw Alignment Offset</span>
+                <span id="lbl-setup-yaw" class="font-bold text-amber-400">0.0°</span>
+              </div>
+              <input id="slider-setup-yaw" type="range" min="-15" max="15" step="0.5" value="0" class="w-full accent-amber-400" />
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs text-slate-300 font-semibold">Puck Type</span>
+              <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+                <button id="btn-puck-std" class="px-3 py-1 rounded-md text-xs font-bold bg-sky-500 text-slate-950 transition">6 oz Regulation</button>
+                <button id="btn-puck-youth" class="px-3 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white transition">4 oz Youth Blue</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Garmin BLE Diagnostic Console -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-base font-extrabold text-white">Garmin R10 BLE Console</h2>
+            <button id="btn-clear-ble" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 transition">Clear Log</button>
+          </div>
+          <div id="ble-console" class="flex-1 h-56 overflow-y-auto rounded-xl bg-slate-950/90 border border-slate-800 p-3 font-mono text-[11px] text-sky-300/90 space-y-1">
+            <div>[INIT] Garmin R10 MultiLink / GFDI / LaunchMonitor.proto engine ready.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CONSTANTS & APPLICATION STATE
+      // ============================================================
+      const GARMIN_ML_SERVICE_UUID = '6a4e2800-667b-11e3-949a-0800200c9a66';
+      const GARMIN_CHAR_PAIRS = [
+        { notify: '6a4e2810-667b-11e3-949a-0800200c9a66', write: '6a4e2820-667b-11e3-949a-0800200c9a66' },
+        { notify: '6a4e2811-667b-11e3-949a-0800200c9a66', write: '6a4e2821-667b-11e3-949a-0800200c9a66' },
+        { notify: '6a4e2812-667b-11e3-949a-0800200c9a66', write: '6a4e2822-667b-11e3-949a-0800200c9a66' }
+      ];
+
+      // Regulation NHL / IIHF Goal Dimensions (feet)
+      const NET_W = 6.0;      // 72 inches (-3.0 to +3.0 ft)
+      const NET_H = 4.0;      // 48 inches (0 to 4.0 ft)
+      const POST_R = 0.16;    // ~2 inch steel pipe hit window
+
+      const GOALIE_PROFILES = {
+        beer:   { label: 'Beer League', idleSpeed: 1.9, reactSpeed: 4.4, reachX: 1.05, reachZ: 2.35, reactChance: 0.42 },
+        junior: { label: 'Junior',      idleSpeed: 2.8, reactSpeed: 6.4, reachX: 1.32, reachZ: 2.75, reactChance: 0.64 },
+        pro:    { label: 'NHL Pro',     idleSpeed: 3.7, reactSpeed: 8.6, reachX: 1.56, reachZ: 3.10, reactChance: 0.80 },
+        none:   { label: 'No Goalie',   idleSpeed: 0,   reactSpeed: 0,   reachX: 0,    reachZ: 0,    reactChance: 0 }
+      };
+
+      const state = {
+        mode: 'skate',        // 'skate' | 'shootout' | 'setup'
+        view: 'rink',         // 'rink' | 'net'
+        isFullscreen: false,
+        units: 'imperial',    // 'imperial' (mph) | 'metric' (km/h)
+        goalieDiff: 'junior',
+        shotDistFt: 25,
+        yawOffsetDeg: 0,
+        puckType: 'std',      // 'std' (6 oz) | 'youth' (4 oz)
+        audioEnabled: true,
+        voiceEnabled: false,
+        tempF: 52,
+        elevFt: 820,
+        humidityPct: 45,
+        shots: [],
+        activeShotId: null,
+        shootout: {
+          goals: 0,
+          saves: 0,
+          taken: 0,
+          maxShots: 10,
+          bestGoals: 0,
+          active: true
+        },
+        goalie: {
+          x: 0,                // lateral crease position in feet (-2.35 to +2.35)
+          targetX: 0.8,        // next random shuffle target
+          pauseTimer: 0,       // brief stance pause before next random glide
+          stance: 'ready',     // 'ready' | 'butterfly' | 'glove' | 'blocker' | 'stack'
+          stanceTimer: 0,      // seconds remaining in save animation
+          reactDir: 0,         // -1 glove (shooter's right), +1 blocker (shooter's left)
+          gloveY: 2.15,        // glove height in feet
+          blockerY: 1.95
+        },
+        anim: {
+          active: false,
+          progress: 1,
+          shot: null,
+          goalLampTimer: 0,
+          netRipple: 0,
+          reboundX: 0,
+          reboundY: 0,
+          reboundZ: 0
+        },
+        ble: {
+          connected: false,
+          device: null,
+          server: null,
+          writeChar: null,
+          notifyChar: null,
+          headerByte: 0x00,
+          handshakeComplete: false,
+          protoCounter: 0,
+          lastShotId: null,
+          rxBuffer: [],
+          writeQueue: Promise.resolve(),
+          pendingProtoResolve: null,
+          manualDisconnect: false,
+          reconnecting: false,
+          wakeLock: null
+        }
+      };
+
+      let audioCtx = null;
+      let lastFrameTs = 0;
+
+      // ============================================================
+      // 2. GARMIN APPROACH R10 BLE PROTOCOL (EXACT MULTILINK + GFDI)
+      // ============================================================
+      function logBle(msg) {
+        const el = document.getElementById('ble-console');
+        if (!el) return;
+        const line = document.createElement('div');
+        const ts = new Date().toLocaleTimeString([], { hour12: false });
+        line.textContent = `[${ts}] ${msg}`;
+        el.appendChild(line);
+        el.scrollTop = el.scrollHeight;
+      }
+
+      function bytesToHex(arr) {
+        return Array.from(arr).map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+      }
+
+      function encodeCobs(bytes) {
+        const out = [];
+        let codeIdx = 0;
+        out.push(0);
+        let code = 1;
+        for (let i = 0; i < bytes.length; i++) {
+          if (bytes[i] === 0) {
+            out[codeIdx] = code;
+            codeIdx = out.length;
+            out.push(0);
+            code = 1;
+          } else {
+            out.push(bytes[i]);
+            code++;
+            if (code === 0xff) {
+              out[codeIdx] = code;
+              codeIdx = out.length;
+              out.push(0);
+              code = 1;
+            }
+          }
+        }
+        out[codeIdx] = code;
+        return new Uint8Array(out);
+      }
+
+      function decodeCobs(bytes) {
+        const out = [];
+        let i = 0;
+        while (i < bytes.length) {
+          const code = bytes[i++];
+          if (code === 0) break;
+          for (let j = 1; j < code && i < bytes.length; j++) {
+            out.push(bytes[i++]);
+          }
+          if (code < 0xff && i < bytes.length) out.push(0);
+        }
+        return new Uint8Array(out);
+      }
+
+      function crc16Garmin(bytes) {
+        let crc = 0;
+        const table = [0x0000, 0xcc01, 0xd801, 0x1400, 0xf001, 0x3c00, 0x2800, 0xe401,
+                       0xa001, 0x6c00, 0x7800, 0xb401, 0x5000, 0x9c01, 0x8801, 0x4400];
+        for (let i = 0; i < bytes.length; i++) {
+          const b = bytes[i];
+          let tmp = table[crc & 0x0f];
+          crc = (crc >> 4) & 0x0fff;
+          crc = crc ^ tmp ^ table[b & 0x0f];
+          tmp = table[crc & 0x0f];
+          crc = (crc >> 4) & 0x0fff;
+          crc = crc ^ tmp ^ table[(b >> 4) & 0x0f];
+        }
+        return crc & 0xffff;
+      }
+
+      function pbEncodeVarint(val) {
+        const out = [];
+        let v = val >>> 0;
+        while (v > 0x7f) {
+          out.push((v & 0x7f) | 0x80);
+          v >>>= 7;
+        }
+        out.push(v);
+        return out;
+      }
+
+      function pbFieldFloat(fieldNum, floatVal) {
+        const buf = new ArrayBuffer(4);
+        new DataView(buf).setFloat32(0, floatVal, true);
+        return [...pbEncodeVarint((fieldNum << 3) | 5), ...new Uint8Array(buf)];
+      }
+
+      function pbFieldBytes(fieldNum, bytes) {
+        return [...pbEncodeVarint((fieldNum << 3) | 2), ...pbEncodeVarint(bytes.length), ...bytes];
+      }
+
+      function pbDecodeFields(bytes) {
+        const fields = [];
+        let i = 0;
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        while (i < bytes.length) {
+          let tag = 0, shift = 0;
+          while (i < bytes.length) {
+            const b = bytes[i++];
+            tag |= (b & 0x7f) << shift;
+            if ((b & 0x80) === 0) break;
+            shift += 7;
+          }
+          const fieldNum = tag >>> 3;
+          const wireType = tag & 0x07;
+          if (fieldNum === 0) break;
+          if (wireType === 0) {
+            let val = 0;
+            shift = 0;
+            while (i < bytes.length) {
+              const b = bytes[i++];
+              val |= (b & 0x7f) << shift;
+              if ((b & 0x80) === 0) break;
+              shift += 7;
+            }
+            fields.push({ fieldNum, wireType, val: val >>> 0 });
+          } else if (wireType === 2) {
+            let len = 0;
+            shift = 0;
+            while (i < bytes.length) {
+              const b = bytes[i++];
+              len |= (b & 0x7f) << shift;
+              if ((b & 0x80) === 0) break;
+              shift += 7;
+            }
+            if (i + len > bytes.length) break;
+            fields.push({ fieldNum, wireType, bytes: bytes.slice(i, i + len) });
+            i += len;
+          } else if (wireType === 5) {
+            if (i + 4 > bytes.length) break;
+            fields.push({ fieldNum, wireType, float: dv.getFloat32(i, true) });
+            i += 4;
+          } else if (wireType === 1) {
+            if (i + 8 > bytes.length) break;
+            fields.push({ fieldNum, wireType, double: dv.getFloat64(i, true) });
+            i += 8;
+          } else {
+            break;
+          }
+        }
+        return fields;
+      }
+
+      function computeAirDensity(tempF, elevFt, humidityPct) {
+        const tempC = (tempF - 32) * (5 / 9);
+        const elevM = elevFt * 0.3048;
+        const p = 101325 * Math.pow(1 - 2.25577e-5 * elevM, 5.25588);
+        const pv = (humidityPct / 100) * 610.78 * Math.exp((17.27 * tempC) / (tempC + 237.3));
+        const pd = p - pv;
+        return (pd / (287.058 * (tempC + 273.15))) + (pv / (461.495 * (tempC + 273.15)));
+      }
+
+      function buildSubscribeLaunchMonitorProto() {
+        return new Uint8Array([0xf2, 0x01, 0x06, 0x0a, 0x04, 0x0a, 0x02, 0x08, 0x08]);
+      }
+      function buildWakeUpProto() {
+        return new Uint8Array([0xb2, 0x02, 0x02, 0x1a, 0x00]);
+      }
+      function buildStatusRequestProto() {
+        return new Uint8Array([0xb2, 0x02, 0x02, 0x0a, 0x00]);
+      }
+      function buildStartTiltCalProto() {
+        return new Uint8Array([0xb2, 0x02, 0x02, 0x3a, 0x00]);
+      }
+      function buildShotConfigProto() {
+        const rho = computeAirDensity(state.tempF, state.elevFt, state.humidityPct);
+        const inner = [
+          ...pbFieldFloat(1, state.tempF),
+          ...pbFieldFloat(2, state.humidityPct / 100),
+          ...pbFieldFloat(3, state.elevFt * 0.3048),
+          ...pbFieldFloat(4, rho),
+          ...pbFieldFloat(5, 7.0 / 3.281)
+        ];
+        return new Uint8Array(pbFieldBytes(38, pbFieldBytes(11, inner)));
+      }
+
+      function queueBleWrite(rawPacket) {
+        if (!state.ble.writeChar) return Promise.resolve();
+        state.ble.writeQueue = state.ble.writeQueue.then(async () => {
+          try {
+            if (typeof state.ble.writeChar.writeValueWithResponse === 'function') {
+              await state.ble.writeChar.writeValueWithResponse(rawPacket);
+            } else {
+              await state.ble.writeChar.writeValue(rawPacket);
+            }
+          } catch (err) {
+            logBle(`BLE Write Error: ${err ? err.message : err}`);
+          }
+        });
+        return state.ble.writeQueue;
+      }
+
+      function sendBytesWithHeader(payloadBytes) {
+        const packet = new Uint8Array(payloadBytes.length + 1);
+        packet[0] = state.ble.headerByte;
+        packet.set(payloadBytes, 1);
+        return queueBleWrite(packet);
+      }
+
+      function writeGfdiMessage(msgBytes) {
+        const totalLen = 2 + msgBytes.length + 2;
+        const fullFrame = new Uint8Array(totalLen);
+        const dv = new DataView(fullFrame.buffer);
+        dv.setUint16(0, totalLen, true);
+        fullFrame.set(msgBytes, 2);
+        const crc = crc16Garmin(fullFrame.slice(0, totalLen - 2));
+        dv.setUint16(totalLen - 2, crc, true);
+
+        const cobs = encodeCobs(fullFrame);
+        const framed = new Uint8Array(cobs.length + 2);
+        framed[0] = 0x00;
+        framed.set(cobs, 1);
+        framed[framed.length - 1] = 0x00;
+
+        let p = Promise.resolve();
+        for (let offset = 0; offset < framed.length; offset += 19) {
+          p = sendBytesWithHeader(framed.slice(offset, offset + 19));
+        }
+        return p;
+      }
+
+      function acknowledgeMessage(origMsg, respBodyBytes) {
+        const out = new Uint8Array(4 + respBodyBytes.length);
+        out[0] = 0x88;
+        out[1] = 0x13;
+        out[2] = origMsg[0] || 0;
+        out[3] = origMsg[1] || 0;
+        out.set(respBodyBytes, 4);
+        return writeGfdiMessage(out);
+      }
+
+      async function sendProtobufRequest(protoBytes, label) {
+        if (!state.ble.writeChar || !state.ble.handshakeComplete) {
+          logBle(`Skip ${label}: handshake not complete.`);
+          return false;
+        }
+        const counter = state.ble.protoCounter;
+        const len = protoBytes.length;
+        const fullMsg = new Uint8Array(16 + len);
+        const dv = new DataView(fullMsg.buffer);
+        fullMsg[0] = 0xb3;
+        fullMsg[1] = 0x13;
+        dv.setInt32(2, counter, true);
+        fullMsg[6] = 0x00;
+        fullMsg[7] = 0x00;
+        dv.setInt32(8, len, true);
+        dv.setInt32(12, len, true);
+        fullMsg.set(protoBytes, 16);
+
+        logBle(`TX ${label} (B313 #${counter}, ${len}B proto)`);
+        const respPromise = new Promise((resolve) => {
+          state.ble.pendingProtoResolve = resolve;
+          setTimeout(() => {
+            if (state.ble.pendingProtoResolve === resolve) {
+              state.ble.pendingProtoResolve = null;
+              resolve(false);
+            }
+          }, 5000);
+        });
+
+        await writeGfdiMessage(fullMsg);
+        const ok = await respPromise;
+        if (ok) state.ble.protoCounter++;
+        else logBle(`Timeout waiting for B413 response to ${label} (#${counter})`);
+        return ok;
+      }
+
+      async function armGarminR10() {
+        if (!state.ble.connected || !state.ble.handshakeComplete) {
+          showToast('Connect to Garmin R10 first.');
+          return;
+        }
+        logBle('Arming Approach R10 (WakeUp -> Status -> Subscribe -> ShotConfig -> TiltCal)...');
+        await sendProtobufRequest(buildWakeUpProto(), 'WakeUpRequest');
+        await sendProtobufRequest(buildStatusRequestProto(), 'StatusRequest');
+        await sendProtobufRequest(buildSubscribeLaunchMonitorProto(), 'Subscribe(LAUNCH_MONITOR)');
+        await sendProtobufRequest(buildShotConfigProto(), 'ShotConfigRequest');
+        await sendProtobufRequest(buildStartTiltCalProto(), 'StartTiltCalibration');
+      }
+
+      const R10_STATE_NAMES = ['STANDBY (White)', 'INTERFERENCE TEST', 'WAITING — READY (Green)', 'RECORDING', 'PROCESSING', 'ERROR'];
+
+      function updateR10StateFromProto(stateBytes) {
+        const stField = pbDecodeFields(stateBytes).find((x) => x.fieldNum === 1);
+        const stVal = stField ? stField.val : 0;
+        logBle(`R10 State -> ${R10_STATE_NAMES[stVal] || 'STATE_' + stVal}`);
+        const devName = (state.ble.device && state.ble.device.name) || 'Approach R10';
+        if (stVal === 2) {
+          updateRadarPill('ready', devName);
+          showToast('Garmin R10 is ARMED (Blinking Green) — Shoot when ready!');
+        } else if (stVal === 0) {
+          updateRadarPill('standby', devName);
+          logBle('R10 reported STANDBY — sending auto WakeUpRequest...');
+          sendProtobufRequest(buildWakeUpProto(), 'AutoWakeUp');
+        }
+      }
+
+      function handleAlertDetails(detailsBytes) {
+        const dets = pbDecodeFields(detailsBytes);
+        for (const d of dets) {
+          if (d.fieldNum === 1 && d.bytes) {
+            updateR10StateFromProto(d.bytes);
+          }
+          if (d.fieldNum === 2 && d.bytes) {
+            const mFields = pbDecodeFields(d.bytes);
+            const shotIdField = mFields.find((x) => x.fieldNum === 1);
+            const shotId = shotIdField ? shotIdField.val : null;
+            const ballField = mFields.find((x) => x.fieldNum === 3 && x.bytes);
+            if (!ballField) {
+              logBle(`RX Metrics #${shotId ?? '?'}: stick movement detected without puck lock.`);
+              return;
+            }
+            if (shotId !== null && shotId === state.ble.lastShotId) {
+              logBle(`Duplicate shot #${shotId} ignored.`);
+              return;
+            }
+            state.ble.lastShotId = shotId;
+            const bm = pbDecodeFields(ballField.bytes);
+            const getF = (num, def = 0) => {
+              const hit = bm.find((x) => x.fieldNum === num && typeof x.float === 'number');
+              return hit && Number.isFinite(hit.float) ? hit.float : def;
+            };
+            const launchAngleDeg = Math.max(0, getF(1, 0));
+            const launchDirDeg = getF(2, 0);
+            const speedMs = getF(3, 0);
+            const speedMph = speedMs * 2.23694;
+            logBle(`LIVE R10 PUCK SHOT #${shotId ?? '?'}: ${speedMph.toFixed(1)} mph | Elev ${launchAngleDeg.toFixed(1)}° | Aim ${launchDirDeg.toFixed(1)}°`);
+
+            if (speedMs > 2) {
+              firePuckShot({
+                speedMph,
+                launchAngleDeg,
+                aimAngleDeg: launchDirDeg,
+                source: 'R10'
+              });
+            }
+          }
+          if (d.fieldNum === 3 && d.bytes) {
+            const errF = pbDecodeFields(d.bytes).find((x) => x.fieldNum === 1);
+            const codes = ['UNKNOWN', 'OVERHEATING', 'RADAR_SATURATION', 'PLATFORM_TILTED'];
+            const msg = codes[errF ? errF.val : 0] || 'ERROR';
+            logBle(`R10 Alert Error: ${msg}`);
+            if (msg === 'PLATFORM_TILTED') {
+              showToast('Garmin R10 reports PLATFORM_TILTED — level the tripod.');
+            }
+          }
+        }
+      }
+
+      function handleWrapperProto(protoBytes) {
+        const top = pbDecodeFields(protoBytes);
+        for (const f of top) {
+          if (f.fieldNum === 30 && f.bytes) {
+            const evFields = pbDecodeFields(f.bytes);
+            for (const ef of evFields) {
+              if (ef.fieldNum === 2 && ef.bytes) logBle('RX SubscribeResponse: Launch Monitor alerts active!');
+              if (ef.fieldNum === 3 && ef.bytes) {
+                for (const nf of pbDecodeFields(ef.bytes)) {
+                  if (nf.fieldNum === 1001 && nf.bytes) handleAlertDetails(nf.bytes);
+                }
+              }
+            }
+          }
+          if (f.fieldNum === 38 && f.bytes) {
+            for (const sf of pbDecodeFields(f.bytes)) {
+              if (sf.fieldNum === 2 && sf.bytes) {
+                const st = pbDecodeFields(sf.bytes).find((x) => x.fieldNum === 1 && x.bytes);
+                if (st) updateR10StateFromProto(st.bytes);
+              }
+              if (sf.fieldNum === 4 && sf.bytes) logBle('RX WakeUpResponse: OK');
+              if (sf.fieldNum === 12 && sf.bytes) logBle('RX ShotConfigResponse: OK');
+            }
+          }
+        }
+      }
+
+      function processGfdiFrame(frame) {
+        if (frame.length < 4) return;
+        const msg = frame.slice(2, frame.length - 2);
+        if (msg.length < 2) return;
+        const hex = bytesToHex(msg);
+        if (hex.startsWith('8813')) return;
+
+        const ackBody = [0x00];
+        if (hex.startsWith('B413')) {
+          const dv = new DataView(msg.buffer, msg.byteOffset, msg.byteLength);
+          const counter = msg.length >= 4 ? dv.getUint16(2, true) : -1;
+          if (msg.length >= 4) ackBody.push(msg[2], msg[3], 0, 0, 0, 0, 0, 0, 0);
+          if (msg.length > 16) handleWrapperProto(msg.slice(16));
+          if (counter === state.ble.protoCounter && state.ble.pendingProtoResolve) {
+            const res = state.ble.pendingProtoResolve;
+            state.ble.pendingProtoResolve = null;
+            res(true);
+          }
+        } else if (hex.startsWith('B313')) {
+          if (msg.length >= 4) ackBody.push(msg[2], msg[3], 0, 0, 0, 0, 0, 0, 0);
+          if (msg.length > 16) handleWrapperProto(msg.slice(16));
+        }
+        acknowledgeMessage(msg, new Uint8Array(ackBody));
+      }
+
+      function handleBleNotification(event) {
+        const raw = new Uint8Array(event.target.value.buffer);
+        if (raw.length === 0) return;
+        const header = raw[0];
+        let msg = raw.slice(1);
+
+        if (header === 0x00 || !state.ble.handshakeComplete) {
+          const hex = bytesToHex(msg);
+          logBle(`RX Handshake: ${hex}`);
+          if (hex.startsWith('010000000000000000010000') && msg.length > 12) {
+            state.ble.headerByte = msg[12];
+            state.ble.handshakeComplete = true;
+            logBle(`Handshake COMPLETE! Header = 0x${state.ble.headerByte.toString(16).padStart(2, '0')}`);
+            sendBytesWithHeader(new Uint8Array([0x00])).then(() => {
+              setTimeout(() => armGarminR10(), 250);
+            });
+          }
+          return;
+        }
+
+        let readComplete = false;
+        if (msg.length > 0 && msg[msg.length - 1] === 0x00) {
+          readComplete = true;
+          msg = msg.slice(0, msg.length - 1);
+        }
+        if (msg.length > 0 && msg[0] === 0x00) {
+          state.ble.rxBuffer = [];
+          msg = msg.slice(1);
+        }
+        for (let i = 0; i < msg.length; i++) state.ble.rxBuffer.push(msg[i]);
+
+        if (readComplete && state.ble.rxBuffer.length > 0) {
+          const decoded = decodeCobs(state.ble.rxBuffer);
+          state.ble.rxBuffer = [];
+          if (decoded.length >= 4) processGfdiFrame(decoded);
+        }
+      }
+
+      async function requestScreenWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !state.ble.wakeLock) {
+            state.ble.wakeLock = await navigator.wakeLock.request('screen');
+            state.ble.wakeLock.addEventListener('release', () => { state.ble.wakeLock = null; });
+          }
+        } catch (_) {}
+      }
+
+      function releaseScreenWakeLock() {
+        try {
+          if (state.ble.wakeLock) {
+            state.ble.wakeLock.release();
+            state.ble.wakeLock = null;
+          }
+        } catch (_) {}
+      }
+
+      async function connectGattWithRetries(device, maxAttempts = 4) {
+        let lastErr = null;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          try {
+            logBle(`Connecting GATT (${attempt}/${maxAttempts}) to ${device.name || 'Approach R10'}...`);
+            const server = await device.gatt.connect();
+            await new Promise((r) => setTimeout(r, 900));
+            if (!server.connected) throw new Error('GATT dropped during settle window');
+            const service = await server.getPrimaryService(GARMIN_ML_SERVICE_UUID);
+            let notifyChar = null;
+            let writeChar = null;
+            for (const pair of GARMIN_CHAR_PAIRS) {
+              try {
+                notifyChar = await service.getCharacteristic(pair.notify);
+                writeChar = await service.getCharacteristic(pair.write);
+                break;
+              } catch (_) {}
+            }
+            if (!notifyChar || !writeChar) throw new Error('Garmin MultiLink characteristics not found.');
+
+            state.ble.connected = true;
+            state.ble.device = device;
+            state.ble.server = server;
+            state.ble.notifyChar = notifyChar;
+            state.ble.writeChar = writeChar;
+            state.ble.headerByte = 0x00;
+            state.ble.handshakeComplete = false;
+            state.ble.protoCounter = 0;
+            state.ble.rxBuffer = [];
+            state.ble.writeQueue = Promise.resolve();
+
+            await notifyChar.startNotifications();
+            notifyChar.removeEventListener('characteristicvaluechanged', handleBleNotification);
+            notifyChar.addEventListener('characteristicvaluechanged', handleBleNotification);
+
+            updateRadarPill('standby', device.name || 'Approach R10');
+            const wakeBtn = document.getElementById('btn-wake-r10');
+            wakeBtn.classList.remove('hidden');
+            wakeBtn.classList.add('inline-flex');
+            requestScreenWakeLock();
+
+            const hsPayload = new Uint8Array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00]);
+            logBle('TX BleBaseDevice Handshake...');
+            await sendBytesWithHeader(hsPayload);
+            return true;
+          } catch (err) {
+            lastErr = err;
+            logBle(`GATT attempt ${attempt}/${maxAttempts} failed: ${err ? err.message : err}`);
+            if (attempt < maxAttempts) await new Promise((r) => setTimeout(r, 1500));
+          }
+        }
+        throw lastErr || new Error('Could not establish GATT connection.');
+      }
+
+      async function handleUnexpectedDisconnect() {
+        const dev = state.ble.device;
+        if (state.ble.manualDisconnect || !dev || state.ble.reconnecting) {
+          setBleDisconnected();
+          return;
+        }
+        state.ble.connected = false;
+        state.ble.handshakeComplete = false;
+        state.ble.reconnecting = true;
+        logBle('Garmin R10 link dropped — auto-reconnecting...');
+        updateRadarPill('scanning');
+        try {
+          await new Promise((r) => setTimeout(r, 1500));
+          await connectGattWithRetries(dev, 4);
+          showToast('Reconnected to Garmin Approach R10!');
+        } catch (err) {
+          logBle(`Auto-reconnect failed: ${err ? err.message : err}`);
+          setBleDisconnected();
+          showToast('Garmin R10 disconnected. Tap Pair R10 to reconnect.');
+        } finally {
+          state.ble.reconnecting = false;
+        }
+      }
+
+      async function toggleConnectR10() {
+        if ((state.ble.connected || state.ble.reconnecting) && state.ble.device) {
+          state.ble.manualDisconnect = true;
+          try { state.ble.device.gatt.disconnect(); } catch (_) {}
+          setBleDisconnected();
+          showToast('Disconnected from Garmin Approach R10.');
+          return;
+        }
+        if (!navigator.bluetooth) {
+          logBle('Web Bluetooth API unavailable in this browser view.');
+          showToast('Direct Bluetooth pairing needs Chrome or Edge over HTTPS. Simulator Mode stays active here.');
+          return;
+        }
+        try {
+          state.ble.manualDisconnect = false;
+          logBle('Scanning for Garmin Approach R10...');
+          updateRadarPill('scanning');
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [{ namePrefix: 'Approach R10' }, { services: [GARMIN_ML_SERVICE_UUID] }],
+            optionalServices: [GARMIN_ML_SERVICE_UUID, 'battery_service', 'device_information']
+          });
+          device.addEventListener('gattserverdisconnected', handleUnexpectedDisconnect);
+          await connectGattWithRetries(device, 4);
+          showToast(`Connected to ${device.name || 'Garmin Approach R10'} — arming radar...`);
+        } catch (err) {
+          updateRadarPill('sim');
+          if (err && err.name === 'NotFoundError') {
+            logBle('Pairing cancelled by user.');
+          } else {
+            logBle(`BLE Notice: ${err ? err.message : 'Unable to access Bluetooth'}`);
+            showToast('Could not complete GATT handshake — close Garmin Golf and tap Pair R10 again.');
+          }
+        }
+      }
+
+      function setBleDisconnected() {
+        state.ble.connected = false;
+        state.ble.reconnecting = false;
+        state.ble.device = null;
+        state.ble.server = null;
+        state.ble.writeChar = null;
+        state.ble.notifyChar = null;
+        state.ble.headerByte = 0x00;
+        state.ble.handshakeComplete = false;
+        state.ble.protoCounter = 0;
+        state.ble.rxBuffer = [];
+        state.ble.pendingProtoResolve = null;
+        releaseScreenWakeLock();
+        const wakeBtn = document.getElementById('btn-wake-r10');
+        wakeBtn.classList.add('hidden');
+        wakeBtn.classList.remove('inline-flex');
+        updateRadarPill('sim');
+      }
+
+      function updateRadarPill(status, name) {
+        const pill = document.getElementById('radar-pill');
+        const dot = document.getElementById('radar-pill-dot');
+        const text = document.getElementById('radar-pill-text');
+        const meta = document.getElementById('device-meta-text');
+        const btnLabel = document.getElementById('r10-connect-label');
+        const btnDot = document.getElementById('r10-status-dot');
+
+        if (status === 'ready') {
+          pill.className = 'inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-xs font-semibold';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
+          text.textContent = `${name} · Armed (Green)`;
+          meta.textContent = 'Radar armed and locked on the shooting lane — rip a shot!';
+          btnLabel.textContent = 'Disconnect';
+          btnDot.className = 'w-2 h-2 rounded-full bg-emerald-950';
+        } else if (status === 'standby') {
+          pill.className = 'inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-semibold';
+          dot.className = 'w-2 h-2 rounded-full bg-white pulse-dot';
+          text.textContent = `${name} · Handshaking`;
+          meta.textContent = 'Connected — sending MultiLink + WakeUp handshake.';
+          btnLabel.textContent = 'Disconnect';
+          btnDot.className = 'w-2 h-2 rounded-full bg-sky-950';
+        } else if (status === 'scanning') {
+          pill.className = 'inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-semibold';
+          dot.className = 'w-2 h-2 rounded-full bg-sky-400 pulse-dot';
+          text.textContent = 'Scanning BLE...';
+          btnLabel.textContent = 'Scanning...';
+        } else {
+          pill.className = 'inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 pulse-dot';
+          text.textContent = 'Simulator Mode Ready';
+          meta.textContent = 'No Garmin R10 paired — pair via Bluetooth or fire simulated shots at the live goalie.';
+          btnLabel.textContent = 'Pair R10';
+          btnDot.className = 'w-2 h-2 rounded-full bg-slate-950/60';
+        }
+        const fsText = document.getElementById('fs-status-text');
+        const fsDot = document.getElementById('fs-status-dot');
+        if (fsText && fsDot) {
+          fsText.textContent = text.textContent;
+          fsDot.className = dot.className;
+        }
+      }
+
+      // ============================================================
+      // 3. SYNTHESIZED HOCKEY AUDIO EFFECTS & VOICE
+      // ============================================================
+      function ensureAudio() {
+        if (!state.audioEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return audioCtx;
+        } catch (_) { return null; }
+      }
+
+      function playShotSound(speedMph) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const f0 = speedMph > 80 ? 340 : 250;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      function playOutcomeSound(outcome) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (outcome === 'goal') {
+          // Deep NHL Arena Goal Horn (detuned dual sawtooth brass chord)
+          [116.54, 146.83, 148.1, 233.08].forEach((freq) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.09, now + 0.06);
+            g.gain.setValueAtTime(0.085, now + 0.82);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 1.18);
+          });
+        } else if (outcome === 'post') {
+          // Metallic goal pipe PING!
+          [1180, 2410, 3620].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.22 / (i + 1), now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.48);
+          });
+        } else if (outcome === 'save') {
+          // Crisp leather pad thud
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+          g.gain.setValueAtTime(0.35, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+      }
+
+      function speakShot(shot) {
+        if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const spd = formatSpeedVal(shot.speedMph);
+          const unit = state.units === 'imperial' ? 'miles per hour' : 'kilometers per hour';
+          const text = `${shot.outcomeLabel}. ${spd} ${unit}. ${shot.zone}.`;
+          const utt = new SpeechSynthesisUtterance(text);
+          utt.rate = 1.08;
+          window.speechSynthesis.speak(utt);
+        } catch (_) {}
+      }
+
+      // ============================================================
+      // 4. PUCK PHYSICS & RANDOM GOALIE SAVE LOGIC
+      // ============================================================
+      function formatSpeedVal(mph) {
+        return state.units === 'imperial' ? Math.round(mph) : Math.round(mph * 1.60934);
+      }
+
+      function speedUnit() {
+        return state.units === 'imperial' ? 'mph' : 'km/h';
+      }
+
+      function classifyNetZone(xFt, zFt, outcome) {
+        if (outcome === 'post') {
+          return zFt > NET_H - 0.35 ? 'Crossbar!' : xFt < 0 ? 'Left Post!' : 'Right Post!';
+        }
+        if (outcome === 'miss') {
+          if (zFt > NET_H) return 'High Over Net';
+          return xFt < 0 ? 'Wide Left' : 'Wide Right';
+        }
+        if (zFt >= 2.55) {
+          if (xFt < -0.95) return 'Top Shelf Blocker';
+          if (xFt > 0.95) return 'Top Shelf Glove';
+          return 'Top Center';
+        }
+        if (Math.abs(xFt) <= 0.72 && zFt <= 1.25) return 'Five-Hole';
+        if (xFt < -0.85) return 'Low Blocker';
+        if (xFt > 0.85) return 'Low Glove';
+        return 'Mid Net';
+      }
+
+      function simulatePuckTrajectory(speedMph, launchAngleDeg, aimAngleDeg) {
+        const v0 = Math.max(15, speedMph) * 1.46667; // ft/s
+        const elevRad = (Math.max(0, launchAngleDeg) * Math.PI) / 180;
+        const aimRad = ((aimAngleDeg + state.yawOffsetDeg) * Math.PI) / 180;
+
+        let vx = v0 * Math.cos(elevRad) * Math.sin(aimRad);
+        let vy = v0 * Math.cos(elevRad) * Math.cos(aimRad);
+        let vz = v0 * Math.sin(elevRad);
+
+        // Drag factor (youth 4 oz puck slows slightly faster than 6 oz regulation puck)
+        const dragK = state.puckType === 'youth' ? 0.0024 : 0.0017;
+        const g = 32.174;
+        const dt = 0.004;
+
+        let x = 0, y = 0, z = 0.08, t = 0;
+        const points = [{ x, y, z, t }];
+        const distFt = state.shotDistFt;
+
+        while (y < distFt && t < 2.2) {
+          const v = Math.hypot(vx, vy, vz);
+          const ax = -dragK * v * vx;
+          const ay = -dragK * v * vy;
+          const az = -g - dragK * v * vz;
+
+          vx += ax * dt;
+          vy += ay * dt;
+          vz += az * dt;
+          x += vx * dt;
+          y += vy * dt;
+          z += vz * dt;
+          if (z < 0.04) {
+            z = 0.04;
+            if (vz < 0) vz = -vz * 0.25; // slides/skips on ice
+          }
+          t += dt;
+          points.push({ x, y, z, t });
+        }
+
+        // Interpolate exact crossing at y = distFt
+        const last = points[points.length - 1];
+        const prev = points.length > 1 ? points[points.length - 2] : last;
+        const denom = Math.max(0.0001, last.y - prev.y);
+        const frac = Math.max(0, Math.min(1, (distFt - prev.y) / denom));
+        const netX = prev.x + (last.x - prev.x) * frac;
+        const netZ = Math.max(0.05, prev.z + (last.z - prev.z) * frac);
+        const timeToNetMs = Math.round((prev.t + (last.t - prev.t) * frac) * 1000);
+
+        return { points, netX, netZ, timeToNetMs };
+      }
+
+      function evaluateShotAndGoalie(sim, speedMph) {
+        const { netX, netZ, timeToNetMs } = sim;
+        const halfW = NET_W / 2; // 3.0 ft
+        const prof = GOALIE_PROFILES[state.goalieDiff] || GOALIE_PROFILES.junior;
+
+        // 1. Check Post / Crossbar / Wide / High
+        const inWidth = Math.abs(netX) <= halfW;
+        const inHeight = netZ <= NET_H;
+        const nearLeftPost = Math.abs(netX + halfW) <= POST_R && netZ <= NET_H + POST_R;
+        const nearRightPost = Math.abs(netX - halfW) <= POST_R && netZ <= NET_H + POST_R;
+        const nearCrossbar = Math.abs(netZ - NET_H) <= POST_R && Math.abs(netX) <= halfW + POST_R;
+
+        // 2. Goalie randomized save attempt (reacts from current live crease position!)
+        const startX = state.goalie.x;
+        let goalieEndX = startX;
+        let goalieMove = 'No Goalie';
+        let stance = 'ready';
+
+        if (state.goalieDiff !== 'none') {
+          const tSec = Math.max(0.14, timeToNetMs / 1000);
+          const maxShift = prof.reactSpeed * tSec;
+          // Goalie randomly reads the play vs guesses slightly off
+          const readsPlay = Math.random() < prof.reactChance;
+          let desiredX;
+          if (readsPlay) {
+            // Moves toward puck with slight human reaction noise
+            desiredX = netX + (Math.random() - 0.5) * (speedMph > 80 ? 1.55 : 0.95);
+          } else {
+            // Random dive/slide guess across the crease!
+            desiredX = (Math.random() - 0.5) * 4.4;
+          }
+          desiredX = Math.max(-2.35, Math.min(2.35, desiredX));
+          const dx = desiredX - startX;
+          goalieEndX = startX + Math.sign(dx) * Math.min(Math.abs(dx), maxShift);
+
+          // Choose goalie save stance based on puck height & side
+          if (netZ < 1.35) {
+            stance = 'butterfly';
+            goalieMove = 'Butterfly Slide';
+          } else if (netX >= goalieEndX) {
+            stance = 'glove';
+            goalieMove = 'Glove Flash';
+          } else {
+            stance = 'blocker';
+            goalieMove = 'Blocker Punch';
+          }
+        }
+
+        let outcome = 'goal';
+        let outcomeLabel = 'GOAL!';
+
+        if (nearLeftPost || nearRightPost || nearCrossbar) {
+          outcome = 'post';
+          outcomeLabel = 'OFF THE IRON!';
+        } else if (!inWidth || !inHeight) {
+          outcome = 'miss';
+          outcomeLabel = netZ > NET_H ? 'HIGH OVER NET' : 'WIDE OF NET';
+        } else if (state.goalieDiff !== 'none') {
+          // Check Goalie Hit-Box at goal line
+          const latDist = Math.abs(netX - goalieEndX);
+          const padHit = netZ <= 1.28 && latDist <= prof.reachX * 1.06;
+          // Five-hole gap when goalie is moving fast laterally
+          const movingFast = Math.abs(goalieEndX - startX) > 0.75;
+          const fiveHoleSnuckThrough = movingFast && Math.abs(netX - goalieEndX) < 0.34 && netZ < 0.95 && Math.random() < 0.55;
+
+          const bodyHit = latDist <= 0.78 && netZ <= 2.95;
+          const gloveBlockerHit = latDist <= prof.reachX * 1.18 && netZ >= 1.15 && netZ <= prof.reachZ;
+
+          if ((padHit && !fiveHoleSnuckThrough) || bodyHit || gloveBlockerHit) {
+            outcome = 'save';
+            if (bodyHit && netZ > 1.3) outcomeLabel = 'CHEST SAVE!';
+            else if (stance === 'butterfly') outcomeLabel = 'PAD SAVE!';
+            else if (stance === 'glove') outcomeLabel = 'GLOVE SAVE!';
+            else outcomeLabel = 'BLOCKER SAVE!';
+          }
+        }
+
+        return {
+          outcome,
+          outcomeLabel,
+          goalieStartX: startX,
+          goalieEndX,
+          goalieMove,
+          stance
+        };
+      }
+
+      function firePuckShot({ speedMph, launchAngleDeg, aimAngleDeg, source = 'SIM' }) {
+        if (state.mode === 'shootout' && !state.shootout.active) {
+          resetShootout();
+        }
+
+        const sim = simulatePuckTrajectory(speedMph, launchAngleDeg, aimAngleDeg);
+        const evalRes = evaluateShotAndGoalie(sim, speedMph);
+        const zone = classifyNetZone(sim.netX, sim.netZ, evalRes.outcome);
+
+        const shot = {
+          id: Date.now() + Math.random(),
+          num: state.shots.length + 1,
+          speedMph,
+          launchAngleDeg,
+          aimAngleDeg: aimAngleDeg + state.yawOffsetDeg,
+          netX: sim.netX,
+          netZ: sim.netZ,
+          timeToNetMs: sim.timeToNetMs,
+          points: sim.points,
+          outcome: evalRes.outcome,
+          outcomeLabel: evalRes.outcomeLabel,
+          zone,
+          goalieStartX: evalRes.goalieStartX,
+          goalieEndX: evalRes.goalieEndX,
+          goalieMove: evalRes.goalieMove,
+          stance: evalRes.stance,
+          source,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        };
+
+        state.shots.unshift(shot);
+        state.activeShotId = shot.id;
+
+        // Trigger puck flight animation + goalie move
+        state.anim.active = true;
+        state.anim.progress = 0;
+        state.anim.shot = shot;
+        state.anim.goalLampTimer = 0;
+        state.anim.netRipple = 0;
+        state.goalie.targetX = evalRes.goalieEndX;
+        state.goalie.stance = evalRes.stance;
+        state.goalie.stanceTimer = 1.15;
+
+        playShotSound(speedMph);
+
+        // Shootout bookkeeping
+        if (state.mode === 'shootout' && state.shootout.active) {
+          state.shootout.taken++;
+          if (shot.outcome === 'goal') state.shootout.goals++;
+          else if (shot.outcome === 'save') state.shootout.saves++;
+          if (state.shootout.taken >= state.shootout.maxShots) {
+            state.shootout.active = false;
+            if (state.shootout.goals > state.shootout.bestGoals) {
+              state.shootout.bestGoals = state.shootout.goals;
+            }
+          }
+        }
+
+        renderMetrics(shot);
+        renderSummary();
+        renderShootoutBanner();
+        renderShotTable();
+      }
+
+      // ============================================================
+      // 5. LIVE CANVAS RENDERER (3D RINK + ANIMATED GOALIE + NET CHART)
+      // ============================================================
+      function resizeCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(280, Math.floor(rect.width));
+        const h = Math.max(220, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function getRinkProjection(w, h) {
+        const distFt = state.shotDistFt;
+        const horizonY = h * 0.34;
+        const netCenterY = h * 0.56;
+        // Scale so 6ft wide net fills ~34% of canvas width comfortably
+        const netPxPerFt = Math.min(w * 0.38 / NET_W, h * 0.34 / NET_H);
+
+        function project(xFt, yFt, zFt) {
+          const depthRatio = Math.max(0, Math.min(1.2, yFt / distFt)); // 0 at shooter, 1 at goal line
+          // Perspective foreshortening: closer to shooter = larger scale & lower on screen
+          const persp = 1 / (0.38 + 0.62 * depthRatio);
+          const scale = netPxPerFt * persp;
+          const groundY = h * 0.94 - (h * 0.94 - netCenterY) * Math.pow(depthRatio, 0.78);
+          return {
+            sx: w * 0.5 + xFt * scale,
+            sy: groundY - zFt * scale,
+            scale
+          };
+        }
+        return { project, horizonY, netCenterY, netPxPerFt };
+      }
+
+      function drawGoalie3D(ctx, project, distFt) {
+        if (state.goalieDiff === 'none') return;
+        const g = state.goalie;
+        const creaseY = distFt - 2.2;
+        const base = project(g.x, creaseY, 0);
+        const s = base.scale;
+        const isButterfly = g.stance === 'butterfly' && g.stanceTimer > 0;
+        const isGlove = g.stance === 'glove' && g.stanceTimer > 0;
+        const isBlocker = g.stance === 'blocker' && g.stanceTimer > 0;
+
+        ctx.save();
+        // Ice shadow under goalie
+        ctx.beginPath();
+        ctx.ellipse(base.sx, base.sy + 2, s * (isButterfly ? 1.45 : 0.95), s * 0.22, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+        ctx.fill();
+
+        const torsoY = base.sy - (isButterfly ? s * 1.42 : s * 1.95);
+        const torsoH = s * 1.05;
+        const torsoW = s * 1.02;
+
+        // Leg Pads (White + Navy/Red stripes)
+        if (isButterfly) {
+          // Wide butterfly flare pads on ice
+          [-1, 1].forEach((side) => {
+            ctx.save();
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(base.sx + (side === -1 ? -s * 1.38 : s * 0.08), base.sy - s * 0.62, s * 1.3, s * 0.58, 5);
+            ctx.fill();
+            ctx.stroke();
+            // Team stripe
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(base.sx + (side === -1 ? -s * 1.26 : s * 0.20), base.sy - s * 0.42, s * 1.06, s * 0.16);
+            ctx.restore();
+          });
+        } else {
+          // Upright athletic stance pads
+          [-1, 1].forEach((side) => {
+            const px = base.sx + side * s * 0.34 - s * 0.24;
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(px, base.sy - s * 1.38, s * 0.48, s * 1.35, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(px + s * 0.08, base.sy - s * 1.25, s * 0.12, s * 1.1);
+          });
+        }
+
+        // Goalie Pants
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(base.sx - s * 0.56, torsoY + torsoH * 0.52, s * 1.12, s * 0.52, 4);
+        ctx.fill();
+
+        // Goalie Jersey (Deep Navy + Sky & White stripes)
+        ctx.fillStyle = '#0c4a6e';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(base.sx - torsoW / 2, torsoY, torsoW, torsoH * 0.72, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(base.sx - torsoW / 2 + 2, torsoY + torsoH * 0.45, torsoW - 4, s * 0.14);
+
+        // Goalie Stick (held in blocker hand, blade on ice covering five-hole)
+        const blkX = base.sx - s * (isBlocker ? 1.12 : 0.82);
+        const blkY = torsoY + (isBlocker ? -s * 0.18 : s * 0.28);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = Math.max(2.5, s * 0.12);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(blkX, blkY);
+        ctx.lineTo(base.sx - s * 0.28, base.sy - s * 0.06);
+        ctx.lineTo(base.sx + s * 0.55, base.sy - s * 0.04);
+        ctx.stroke();
+
+        // Blocker (Left side of screen = shooter's left)
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(blkX - s * 0.24, blkY - s * 0.26, s * 0.44, s * 0.54, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Catching Glove (Right side of screen = shooter's right)
+        const glvX = base.sx + s * (isGlove ? 1.18 : 0.82);
+        const glvY = torsoY + (isGlove ? -s * 0.34 : s * 0.18);
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(glvX, glvY, s * 0.30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(glvX + s * 0.05, glvY - s * 0.05, s * 0.14, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+
+        // Goalie Mask / Helmet
+        const headY = torsoY - s * 0.28;
+        ctx.beginPath();
+        ctx.arc(base.sx, headY, s * 0.32, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        // Cage grille
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(base.sx - s * 0.18, headY - s * 0.06, s * 0.36, s * 0.24, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.9;
+        ctx.strokeRect(base.sx - s * 0.16, headY - s * 0.04, s * 0.32, s * 0.20);
+
+        ctx.restore();
+      }
+
+      function drawRink3D(ctx, w, h) {
+        const distFt = state.shotDistFt;
+        const { project, horizonY, netCenterY } = getRinkProjection(w, h);
+
+        // 1. Arena Upper Bowl & Lights
+        const arenaGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 25);
+        arenaGrad.addColorStop(0, '#020617');
+        arenaGrad.addColorStop(0.7, '#0f172a');
+        arenaGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = arenaGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Overhead arena light beams
+        [w * 0.22, w * 0.5, w * 0.78].forEach((lx) => {
+          const glow = ctx.createRadialGradient(lx, h * 0.06, 2, lx, h * 0.06, w * 0.22);
+          glow.addColorStop(0, 'rgba(224, 242, 254, 0.32)');
+          glow.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h * 0.45);
+        });
+
+        // Subtle spectator tiers behind the glass
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+        ctx.lineWidth = 1;
+        for (let r = 0; r < 5; r++) {
+          const y = h * 0.09 + r * 14;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        // 2. Plexiglas Shield + Dasher Boards
+        const boardTopY = netCenterY - h * 0.18;
+        const boardBotY = netCenterY - h * 0.04;
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.07)';
+        ctx.fillRect(0, boardTopY - h * 0.16, w, h * 0.16);
+        // Glass stanchions
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.16)';
+        ctx.lineWidth = 1.5;
+        for (let x = w * 0.12; x < w; x += w * 0.19) {
+          ctx.beginPath();
+          ctx.moveTo(x, boardTopY - h * 0.16);
+          ctx.lineTo(x, boardTopY);
+          ctx.stroke();
+        }
+
+        // White Dasher Boards + Blue Cap + Yellow Kickplate
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, boardTopY, w, boardBotY - boardTopY);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(0, boardTopY, w, 4);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(0, boardBotY - 6, w, 6);
+
+        // Red Goal Lamp behind the glass (flashes on GOAL!)
+        const lampOn = state.anim.goalLampTimer > 0;
+        const lampX = w * 0.5;
+        const lampY = boardTopY - 16;
+        ctx.save();
+        if (lampOn) {
+          const gGlow = ctx.createRadialGradient(lampX, lampY, 2, lampX, lampY, 44);
+          gGlow.addColorStop(0, 'rgba(239, 68, 68, 0.95)');
+          gGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = gGlow;
+          ctx.beginPath();
+          ctx.arc(lampX, lampY, 44, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = lampOn ? '#ef4444' : '#450a0a';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(lampX, lampY, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Glossy Ice Surface
+        const iceGrad = ctx.createLinearGradient(0, boardBotY, 0, h);
+        iceGrad.addColorStop(0, '#dbeafe');
+        iceGrad.addColorStop(0.45, '#eff6ff');
+        iceGrad.addColorStop(1, '#bfdbfe');
+        ctx.fillStyle = iceGrad;
+        ctx.fillRect(0, boardBotY, w, h - boardBotY);
+
+        // Goal Line (Red)
+        const glL = project(-26, distFt, 0);
+        const glR = project(26, distFt, 0);
+        ctx.beginPath();
+        ctx.moveTo(0, glL.sy);
+        ctx.lineTo(w, glR.sy);
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Blue Goal Crease Semicircle (6 ft radius)
+        ctx.save();
+        ctx.beginPath();
+        const creaseSteps = 24;
+        for (let i = 0; i <= creaseSteps; i++) {
+          const ang = (i / creaseSteps) * Math.PI;
+          const cx = Math.cos(ang) * 6.0;
+          const cy = distFt - Math.sin(ang) * 5.2;
+          const p = project(cx, cy, 0);
+          if (i === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.34)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.78)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Slot / Faceoff reference dot at shooting spot
+        const shootDot = project(0, 0.4, 0);
+        ctx.beginPath();
+        ctx.ellipse(shootDot.sx, shootDot.sy, 10, 4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.65)';
+        ctx.fill();
+
+        // 4. Regulation 6x4 ft NHL Hockey Net
+        const nlB = project(-NET_W / 2, distFt, 0);
+        const nrB = project(NET_W / 2, distFt, 0);
+        const nlT = project(-NET_W / 2, distFt, NET_H);
+        const nrT = project(NET_W / 2, distFt, NET_H);
+        const nbL = project(-NET_W / 2 * 0.84, distFt + 3.2, 0);
+        const nbR = project(NET_W / 2 * 0.84, distFt + 3.2, 0);
+        const nbLT = project(-NET_W / 2 * 0.84, distFt + 3.2, NET_H * 0.92);
+        const nbRT = project(NET_W / 2 * 0.84, distFt + 3.2, NET_H * 0.92);
+
+        // Net interior dark backdrop + white nylon mesh
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(nlB.sx, nlB.sy);
+        ctx.lineTo(nlT.sx, nlT.sy);
+        ctx.lineTo(nrT.sx, nrT.sy);
+        ctx.lineTo(nrB.sx, nrB.sy);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+        ctx.fill();
+
+        // Mesh grid lines (ripples slightly when a goal scores!)
+        const ripple = state.anim.netRipple > 0 ? Math.sin(state.anim.netRipple * 28) * 3.5 : 0;
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.52)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 12; i++) {
+          const f = i / 12;
+          const xTop = nlT.sx + f * (nrT.sx - nlT.sx);
+          const xBot = nbL.sx + f * (nbR.sx - nbL.sx);
+          ctx.beginPath();
+          ctx.moveTo(xTop, nlT.sy);
+          ctx.quadraticCurveTo((xTop + xBot) / 2 + ripple, (nlT.sy + nbL.sy) / 2, xBot, nbL.sy);
+          ctx.stroke();
+        }
+        for (let j = 1; j < 8; j++) {
+          const f = j / 8;
+          const yL = nlT.sy + f * (nlB.sy - nlT.sy);
+          const yR = nrT.sy + f * (nrB.sy - nrT.sy);
+          ctx.beginPath();
+          ctx.moveTo(nlT.sx, yL);
+          ctx.quadraticCurveTo((nlT.sx + nrT.sx) / 2, yL + ripple * 0.6, nrT.sx, yR);
+          ctx.stroke();
+        }
+
+        // Back skirt frame
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(nlB.sx, nlB.sy);
+        ctx.lineTo(nbL.sx, nbL.sy);
+        ctx.lineTo(nbR.sx, nbR.sy);
+        ctx.lineTo(nrB.sx, nrB.sy);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(nlT.sx, nlT.sy);
+        ctx.lineTo(nbLT.sx, nbLT.sy);
+        ctx.lineTo(nbRT.sx, nbRT.sy);
+        ctx.lineTo(nrT.sx, nrT.sy);
+        ctx.stroke();
+
+        // Corner Sniper Target Rings when No Goalie mode is active
+        if (state.goalieDiff === 'none') {
+          [[-2.25, 3.25], [2.25, 3.25], [-2.25, 0.75], [2.25, 0.75]].forEach(([tx, tz]) => {
+            const tp = project(tx, distFt, tz);
+            ctx.beginPath();
+            ctx.arc(tp.sx, tp.sy, tp.scale * 0.55, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(tp.sx, tp.sy, tp.scale * 0.25, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
+            ctx.fill();
+          });
+        }
+
+        // Front Red Steel Posts & Crossbar
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(nlB.sx, nlB.sy);
+        ctx.lineTo(nlT.sx, nlT.sy);
+        ctx.lineTo(nrT.sx, nrT.sy);
+        ctx.lineTo(nrB.sx, nrB.sy);
+        ctx.stroke();
+        ctx.restore();
+
+        // 5. Animated Moving Goalie in the Crease
+        drawGoalie3D(ctx, project, distFt);
+
+        // 6. Active Puck Flight Tracer & Puck
+        const shot = state.anim.shot;
+        if (shot && shot.points && shot.points.length > 1) {
+          const maxIdx = Math.max(1, Math.floor(Math.min(1, state.anim.progress) * (shot.points.length - 1)));
+          const color = shot.outcome === 'goal' ? '#10b981' : shot.outcome === 'save' ? '#f43f5e' : shot.outcome === 'post' ? '#facc15' : '#94a3b8';
+
+          // Ice shadow trail
+          ctx.beginPath();
+          for (let i = 0; i <= maxIdx; i++) {
+            const pt = shot.points[i];
+            const sp = project(pt.x, pt.y, 0);
+            if (i === 0) ctx.moveTo(sp.sx, sp.sy);
+            else ctx.lineTo(sp.sx, sp.sy);
+          }
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          // Glowing puck trajectory arc
+          ctx.beginPath();
+          for (let i = 0; i <= maxIdx; i++) {
+            const pt = shot.points[i];
+            const pp = project(pt.x, pt.y, pt.z);
+            if (i === 0) ctx.moveTo(pp.sx, pp.sy);
+            else ctx.lineTo(pp.sx, pp.sy);
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Black vulcanized hockey puck
+          const cur = shot.points[maxIdx];
+          const hp = project(cur.x, cur.y, cur.z);
+          const pRad = Math.max(4.5, Math.min(11, hp.scale * 0.19));
+          ctx.beginPath();
+          ctx.ellipse(hp.sx, hp.sy, pRad, pRad * 0.68, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#020617';
+          ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Impact ring at net crossing
+          if (state.anim.progress >= 1) {
+            const imp = project(shot.netX, distFt, shot.netZ);
+            ctx.beginPath();
+            ctx.arc(imp.sx, imp.sy, 11, 0, Math.PI * 2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          }
+        }
+      }
+
+      function drawNetChart2D(ctx, w, h) {
+        ctx.fillStyle = '#070f1e';
+        ctx.fillRect(0, 0, w, h);
+
+        // Net box centered with room for wide/high misses
+        const padX = w * 0.18;
+        const padTop = h * 0.22;
+        const padBot = h * 0.14;
+        const netWpx = Math.min(w - padX * 2, (h - padTop - padBot) * 1.5);
+        const netHpx = netWpx / 1.5; // exact 6:4 ratio
+        const leftX = (w - netWpx) / 2;
+        const topY = (h - netHpx) / 2 + 12;
+
+        const toNetXY = (xFt, zFt) => ({
+          sx: leftX + ((xFt + NET_W / 2) / NET_W) * netWpx,
+          sy: topY + ((NET_H - zFt) / NET_H) * netHpx
+        });
+
+        // Subtle net mesh & 9 target zones
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(leftX, topY, netWpx, netHpx);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.moveTo(leftX + (netWpx * i) / 3, topY);
+          ctx.lineTo(leftX + (netWpx * i) / 3, topY + netHpx);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(leftX, topY + (netHpx * i) / 3);
+          ctx.lineTo(leftX + netWpx, topY + (netHpx * i) / 3);
+          ctx.stroke();
+        }
+
+        // Red frame
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(leftX, topY + netHpx);
+        ctx.lineTo(leftX, topY);
+        ctx.lineTo(leftX + netWpx, topY);
+        ctx.lineTo(leftX + netWpx, topY + netHpx);
+        ctx.stroke();
+
+        // Ice line
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(leftX - 30, topY + netHpx);
+        ctx.lineTo(leftX + netWpx + 30, topY + netHpx);
+        ctx.stroke();
+
+        // Labels
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BLOCKER SIDE', leftX + netWpx * 0.17, topY - 10);
+        ctx.fillText('FIVE-HOLE / CENTER', leftX + netWpx * 0.5, topY - 10);
+        ctx.fillText('GLOVE SIDE', leftX + netWpx * 0.83, topY - 10);
+
+        // Plot all logged shots
+        state.shots.forEach((s) => {
+          const p = toNetXY(s.netX, s.netZ);
+          const isActive = s.id === state.activeShotId;
+          const color = s.outcome === 'goal' ? '#10b981' : s.outcome === 'save' ? '#f43f5e' : s.outcome === 'post' ? '#facc15' : '#64748b';
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, isActive ? 8 : 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.globalAlpha = isActive ? 1 : 0.75;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          if (isActive) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        });
+
+        // Legend
+        ctx.textAlign = 'left';
+        ctx.font = '600 10px Inter, sans-serif';
+        const items = [['#10b981', 'Goal'], ['#f43f5e', 'Goalie Save'], ['#facc15', 'Post/Bar'], ['#64748b', 'Miss']];
+        items.forEach(([c, lbl], idx) => {
+          const lx = 14 + idx * 82;
+          ctx.fillStyle = c;
+          ctx.beginPath();
+          ctx.arc(lx, 18, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillText(lbl, lx + 8, 21);
+        });
+      }
+
+      // ============================================================
+      // 6. MAIN ANIMATION LOOP (LIVE RANDOM GOALIE + PUCK FLIGHT)
+      // ============================================================
+      function updateSimulation(dt) {
+        const prof = GOALIE_PROFILES[state.goalieDiff] || GOALIE_PROFILES.junior;
+
+        // 1. Update Puck Flight Animation
+        if (state.anim.active && state.anim.shot) {
+          const flightSec = Math.max(0.24, state.anim.shot.timeToNetMs / 1000);
+          state.anim.progress += dt / flightSec;
+          if (state.anim.progress >= 1) {
+            state.anim.progress = 1;
+            state.anim.active = false;
+            const shot = state.anim.shot;
+            playOutcomeSound(shot.outcome);
+            speakShot(shot);
+            showCallout(shot.outcomeLabel, shot.outcome);
+            if (shot.outcome === 'goal') {
+              state.anim.goalLampTimer = 2.0;
+              state.anim.netRipple = 0.65;
+            }
+          }
+        }
+
+        if (state.anim.goalLampTimer > 0) state.anim.goalLampTimer = Math.max(0, state.anim.goalLampTimer - dt);
+        if (state.anim.netRipple > 0) state.anim.netRipple = Math.max(0, state.anim.netRipple - dt);
+
+        // 2. Update Random-Moving Goalie
+        if (state.goalieDiff !== 'none') {
+          const g = state.goalie;
+          if (g.stanceTimer > 0) {
+            // Goalie actively reacting to a shot or holding save pose
+            g.stanceTimer = Math.max(0, g.stanceTimer - dt);
+            const diff = g.targetX - g.x;
+            const step = prof.reactSpeed * dt;
+            if (Math.abs(diff) <= step) g.x = g.targetX;
+            else g.x += Math.sign(diff) * step;
+            if (g.stanceTimer === 0) g.stance = 'ready';
+          } else {
+            // Unpredictable crease shuffle while waiting for next shot!
+            if (g.pauseTimer > 0) {
+              g.pauseTimer -= dt;
+            } else {
+              const diff = g.targetX - g.x;
+              const step = prof.idleSpeed * dt;
+              if (Math.abs(diff) <= step) {
+                g.x = g.targetX;
+                // Pick a new random crease spot & brief realistic stance pause
+                g.targetX = (Math.random() - 0.5) * 4.5;
+                g.pauseTimer = 0.12 + Math.random() * 0.45;
+              } else {
+                g.x += Math.sign(diff) * step;
+              }
+            }
+          }
+        }
+      }
+
+      function animationLoop(ts) {
+        if (!lastFrameTs) lastFrameTs = ts;
+        const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+        lastFrameTs = ts;
+
+        updateSimulation(dt);
+
+        const canvas = document.getElementById('rink-canvas');
+        if (canvas && !document.getElementById('view-play').classList.contains('hidden')) {
+          const { ctx, w, h } = resizeCanvas(canvas);
+          if (state.view === 'net') drawNetChart2D(ctx, w, h);
+          else drawRink3D(ctx, w, h);
+        }
+        requestAnimationFrame(animationLoop);
+      }
+
+      // ============================================================
+      // 7. UI RENDERERS & HELPERS
+      // ============================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-3');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-3');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 3200);
+      }
+
+      let calloutTimer = null;
+      function showCallout(text, outcome) {
+        const el = document.getElementById('shot-callout');
+        el.textContent = text;
+        const styles = {
+          goal: 'border-emerald-400/70 text-emerald-300',
+          save: 'border-rose-400/70 text-rose-300',
+          post: 'border-amber-400/70 text-amber-300',
+          miss: 'border-slate-500/70 text-slate-300'
+        };
+        el.className = `pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 opacity-100 transition-all duration-300 px-4 py-1.5 rounded-full bg-slate-950/90 border font-black text-sm tracking-wide shadow-xl z-20 ${styles[outcome] || styles.miss}`;
+        clearTimeout(calloutTimer);
+        calloutTimer = setTimeout(() => {
+          el.classList.add('opacity-0');
+          el.classList.remove('opacity-100');
+        }, 1800);
+      }
+
+      function renderMetrics(shot) {
+        document.querySelectorAll('.unit-speed').forEach((el) => { el.textContent = speedUnit(); });
+        document.getElementById('metric-dist-tag').textContent = `${state.shotDistFt} ft`;
+        document.getElementById('rink-dim-label').textContent = `NHL Net 6×4 ft · ${state.shotDistFt} ft`;
+
+        if (!shot) {
+          document.getElementById('metric-speed').textContent = '—';
+          document.getElementById('metric-zone').textContent = '—';
+          document.getElementById('metric-la').textContent = '—';
+          document.getElementById('metric-ttn').textContent = '—';
+          document.getElementById('badge-outcome').textContent = 'Ready';
+          return;
+        }
+
+        const spd = formatSpeedVal(shot.speedMph);
+        const maxMph = Math.max(...state.shots.map((s) => s.speedMph));
+        document.getElementById('metric-speed').textContent = spd;
+        document.getElementById('metric-speed-sub').textContent = `Session Max: ${formatSpeedVal(maxMph)} ${speedUnit()}`;
+        document.getElementById('badge-rocket').classList.toggle('hidden', shot.speedMph < 78);
+
+        const badge = document.getElementById('badge-outcome');
+        badge.textContent = shot.outcomeLabel;
+        badge.className = shot.outcome === 'goal'
+          ? 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase'
+          : shot.outcome === 'save'
+          ? 'px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold uppercase'
+          : shot.outcome === 'post'
+          ? 'px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold uppercase'
+          : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold uppercase';
+
+        document.getElementById('metric-zone').textContent = shot.zone;
+        const goals = state.shots.filter((s) => s.outcome === 'goal').length;
+        const saves = state.shots.filter((s) => s.outcome === 'save').length;
+        const onNet = goals + saves;
+        const shPct = state.shots.length ? Math.round((goals / state.shots.length) * 100) : 0;
+        const svPct = onNet ? ((saves / onNet) * 100).toFixed(0) + '%' : '—';
+        document.getElementById('metric-result-sub').textContent = `Shooting %: ${shPct}% · Goals: ${goals}`;
+
+        document.getElementById('metric-la').textContent = shot.launchAngleDeg.toFixed(1);
+        document.getElementById('metric-aim-badge').textContent = shot.aimAngleDeg < -1.5 ? 'Left' : shot.aimAngleDeg > 1.5 ? 'Right' : 'Center';
+        document.getElementById('metric-la-sub').textContent = `Horizontal: ${shot.aimAngleDeg >= 0 ? '+' : ''}${shot.aimAngleDeg.toFixed(1)}° · Net H: ${shot.netZ.toFixed(1)} ft`;
+
+        document.getElementById('metric-ttn').textContent = shot.timeToNetMs;
+        document.getElementById('metric-goalie-sub').textContent = `Goalie Save %: ${svPct}`;
+
+        // Fullscreen HUD sync
+        document.getElementById('fs-speed').textContent = spd;
+        document.getElementById('fs-result').textContent = shot.outcomeLabel;
+        document.getElementById('fs-zone').textContent = shot.zone;
+        document.getElementById('fs-ttn').textContent = shot.timeToNetMs;
+      }
+
+      function renderSummary() {
+        const total = state.shots.length;
+        const goals = state.shots.filter((s) => s.outcome === 'goal').length;
+        const saves = state.shots.filter((s) => s.outcome === 'save').length;
+        document.getElementById('sum-shots').textContent = total;
+        document.getElementById('sum-goals').textContent = goals;
+        document.getElementById('sum-saves').textContent = saves;
+        document.getElementById('history-count').textContent = `${total} shot${total === 1 ? '' : 's'} logged`;
+
+        if (total > 0) {
+          const avgMph = state.shots.reduce((a, s) => a + s.speedMph, 0) / total;
+          document.getElementById('sum-avg-speed').textContent = `${formatSpeedVal(avgMph)} ${speedUnit()}`;
+          const onNetPct = Math.round(((goals + saves) / total) * 100);
+          document.getElementById('sum-on-net').textContent = `${onNetPct}% On Net`;
+        } else {
+          document.getElementById('sum-avg-speed').textContent = '—';
+          document.getElementById('sum-on-net').textContent = '—';
+        }
+      }
+
+      function renderShootoutBanner() {
+        const so = state.shootout;
+        const left = Math.max(0, so.maxShots - so.taken);
+        document.getElementById('so-goals').textContent = so.goals;
+        document.getElementById('so-left').textContent = left;
+        document.getElementById('so-saves').textContent = so.saves;
+        document.getElementById('so-best').textContent = `${so.bestGoals}/${so.maxShots}`;
+        document.getElementById('shootout-sub').textContent = so.active
+          ? 'Beat the moving goalie across 10 shots. Top corners & quick releases score most!'
+          : `Round Complete! You scored ${so.goals} of ${so.maxShots}. Click New Shootout or shoot again to restart.`;
+        document.getElementById('fs-so-goals').textContent = so.goals;
+        document.getElementById('fs-so-left').textContent = left;
+      }
+
+      function renderShotTable() {
+        const tbody = document.getElementById('shot-table-body');
+        if (state.shots.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-500">No shots yet — pair your Garmin R10 or tap the net to take a shot.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = state.shots.slice(0, 30).map((s) => {
+          const cls = s.outcome === 'goal' ? 'text-emerald-400 font-bold' : s.outcome === 'save' ? 'text-rose-400 font-bold' : s.outcome === 'post' ? 'text-amber-400 font-bold' : 'text-slate-400';
+          return `<tr class="hover:bg-slate-800/40 transition">
+            <td class="py-2 pr-3 text-slate-400">#${s.num}</td>
+            <td class="py-2 pr-3 ${cls}">${s.outcomeLabel}</td>
+            <td class="py-2 pr-3 font-bold text-sky-300">${formatSpeedVal(s.speedMph)} ${speedUnit()}</td>
+            <td class="py-2 pr-3 text-slate-200">${s.launchAngleDeg.toFixed(1)}°</td>
+            <td class="py-2 pr-3 text-slate-200">${s.aimAngleDeg >= 0 ? '+' : ''}${s.aimAngleDeg.toFixed(1)}°</td>
+            <td class="py-2 pr-3 text-slate-200">${s.zone}</td>
+            <td class="py-2 pr-3 text-slate-400">${s.goalieMove}</td>
+            <td class="py-2 text-slate-500">${s.timestamp}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      function resetShootout() {
+        state.shootout.goals = 0;
+        state.shootout.saves = 0;
+        state.shootout.taken = 0;
+        state.shootout.active = true;
+        renderShootoutBanner();
+      }
+
+      function setMode(nextMode) {
+        state.mode = nextMode;
+        const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition';
+        const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+        document.getElementById('tab-skate').className = nextMode === 'skate' ? activeCls : idleCls;
+        document.getElementById('tab-shootout').className = nextMode === 'shootout' ? activeCls : idleCls;
+        document.getElementById('tab-setup').className = nextMode === 'setup' ? activeCls : idleCls;
+
+        document.getElementById('view-play').classList.toggle('hidden', nextMode === 'setup');
+        document.getElementById('view-setup').classList.toggle('hidden', nextMode !== 'setup');
+        document.getElementById('shootout-banner').classList.toggle('hidden', nextMode !== 'shootout');
+        renderShootoutBanner();
+      }
+
+      function setView(nextView) {
+        state.view = nextView;
+        const activeCls = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-500 text-slate-950 transition';
+        const idleCls = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-300 hover:text-white transition';
+        document.getElementById('btn-view-rink').className = nextView === 'rink' ? activeCls : idleCls;
+        document.getElementById('btn-view-net').className = nextView === 'net' ? activeCls : idleCls;
+        document.getElementById('btn-fs-view-toggle').textContent = nextView === 'rink' ? 'Net Chart' : '3D Rink';
+      }
+
+      function setFullscreen(enable) {
+        state.isFullscreen = enable;
+        const stage = document.getElementById('rink-stage');
+        const hud = document.getElementById('fs-hud');
+        const soPill = document.getElementById('fs-so-pill');
+        if (enable) {
+          stage.className = 'fixed inset-0 z-50 w-screen h-screen bg-slate-950 overflow-hidden';
+          hud.classList.remove('hidden');
+          soPill.classList.toggle('hidden', state.mode !== 'shootout');
+          soPill.classList.toggle('inline-flex', state.mode === 'shootout');
+          document.body.style.overflow = 'hidden';
+          try {
+            if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+              document.documentElement.requestFullscreen().catch(() => {});
+            }
+          } catch (_) {}
+        } else {
+          stage.className = 'relative w-full h-72 sm:h-96 rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80';
+          hud.classList.add('hidden');
+          document.body.style.overflow = '';
+          try {
+            if (document.fullscreenElement && document.exitFullscreen) {
+              document.exitFullscreen().catch(() => {});
+            }
+          } catch (_) {}
+        }
+      }
+
+      function syncGoalieDifficulty(val) {
+        state.goalieDiff = val;
+        document.getElementById('select-goalie-diff').value = val;
+        document.getElementById('select-goalie-fs').value = val;
+        showToast(`Goalie set to ${GOALIE_PROFILES[val].label}`);
+      }
+
+      function syncShotDistance(ft) {
+        state.shotDistFt = Number(ft);
+        document.getElementById('slider-setup-dist').value = state.shotDistFt;
+        document.getElementById('lbl-setup-dist').textContent = `${state.shotDistFt} ft`;
+        const sel = document.getElementById('select-shot-dist');
+        if ([15, 25, 35, 45].includes(state.shotDistFt)) sel.value = String(state.shotDistFt);
+        document.getElementById('metric-dist-tag').textContent = `${state.shotDistFt} ft`;
+        document.getElementById('rink-dim-label').textContent = `NHL Net 6×4 ft · ${state.shotDistFt} ft`;
+      }
+
+      // ============================================================
+      // 8. EVENT LISTENERS & INITIALIZATION
+      // ============================================================
+      function initEvents() {
+        document.getElementById('tab-skate').addEventListener('click', () => setMode('skate'));
+        document.getElementById('tab-shootout').addEventListener('click', () => setMode('shootout'));
+        document.getElementById('tab-setup').addEventListener('click', () => setMode('setup'));
+
+        document.getElementById('btn-connect-r10').addEventListener('click', toggleConnectR10);
+        document.getElementById('btn-wake-r10').addEventListener('click', armGarminR10);
+        document.getElementById('btn-clear-ble').addEventListener('click', () => {
+          document.getElementById('ble-console').innerHTML = '<div>[LOG] Cleared.</div>';
+        });
+
+        document.getElementById('select-goalie-diff').addEventListener('change', (e) => syncGoalieDifficulty(e.target.value));
+        document.getElementById('select-goalie-fs').addEventListener('change', (e) => syncGoalieDifficulty(e.target.value));
+        document.getElementById('select-shot-dist').addEventListener('change', (e) => syncShotDistance(e.target.value));
+        document.getElementById('slider-setup-dist').addEventListener('input', (e) => syncShotDistance(e.target.value));
+
+        document.getElementById('slider-setup-yaw').addEventListener('input', (e) => {
+          state.yawOffsetDeg = Number(e.target.value);
+          document.getElementById('lbl-setup-yaw').textContent = `${state.yawOffsetDeg >= 0 ? '+' : ''}${state.yawOffsetDeg.toFixed(1)}°`;
+        });
+
+        document.getElementById('btn-puck-std').addEventListener('click', () => {
+          state.puckType = 'std';
+          document.getElementById('btn-puck-std').className = 'px-3 py-1 rounded-md text-xs font-bold bg-sky-500 text-slate-950 transition';
+          document.getElementById('btn-puck-youth').className = 'px-3 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white transition';
+        });
+        document.getElementById('btn-puck-youth').addEventListener('click', () => {
+          state.puckType = 'youth';
+          document.getElementById('btn-puck-youth').className = 'px-3 py-1 rounded-md text-xs font-bold bg-sky-500 text-slate-950 transition';
+          document.getElementById('btn-puck-std').className = 'px-3 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white transition';
+        });
+
+        document.getElementById('btn-unit-toggle').addEventListener('click', (e) => {
+          state.units = state.units === 'imperial' ? 'metric' : 'imperial';
+          e.currentTarget.textContent = state.units === 'imperial' ? 'MPH' : 'KM/H';
+          document.getElementById('lbl-custom-speed').textContent = `${formatSpeedVal(Number(document.getElementById('slider-speed').value))} ${speedUnit()}`;
+          renderMetrics(state.shots[0] || null);
+          renderSummary();
+          renderShotTable();
+        });
+
+        document.getElementById('btn-audio-toggle').addEventListener('click', (e) => {
+          state.audioEnabled = !state.audioEnabled;
+          e.currentTarget.textContent = `SFX: ${state.audioEnabled ? 'ON' : 'OFF'}`;
+          e.currentTarget.classList.toggle('text-sky-300', state.audioEnabled);
+          e.currentTarget.classList.toggle('text-slate-400', !state.audioEnabled);
+        });
+
+        document.getElementById('btn-voice-toggle').addEventListener('click', (e) => {
+          state.voiceEnabled = !state.voiceEnabled;
+          e.currentTarget.textContent = `Voice: ${state.voiceEnabled ? 'ON' : 'OFF'}`;
+          e.currentTarget.classList.toggle('text-sky-300', state.voiceEnabled);
+          e.currentTarget.classList.toggle('text-slate-400', !state.voiceEnabled);
+        });
+
+        document.getElementById('btn-view-rink').addEventListener('click', () => setView('rink'));
+        document.getElementById('btn-view-net').addEventListener('click', () => setView('net'));
+        document.getElementById('btn-fullscreen').addEventListener('click', () => setFullscreen(true));
+        document.getElementById('btn-fs-exit').addEventListener('click', () => setFullscreen(false));
+        document.getElementById('btn-fs-view-toggle').addEventListener('click', () => setView(state.view === 'rink' ? 'net' : 'rink'));
+        document.getElementById('btn-fs-sim').addEventListener('click', () => document.getElementById('btn-sim-wrister').click());
+        document.getElementById('btn-so-reset').addEventListener('click', resetShootout);
+
+        document.addEventListener('fullscreenchange', () => {
+          if (!document.fullscreenElement && state.isFullscreen) setFullscreen(false);
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && state.isFullscreen) setFullscreen(false);
+        });
+
+        // Quick-fire simulated radar shots
+        document.getElementById('btn-sim-wrister').addEventListener('click', () => {
+          firePuckShot({
+            speedMph: 58 + Math.random() * 20,
+            launchAngleDeg: 3 + Math.random() * 9,
+            aimAngleDeg: (Math.random() - 0.5) * 14
+          });
+        });
+        document.getElementById('btn-sim-slapper').addEventListener('click', () => {
+          firePuckShot({
+            speedMph: 76 + Math.random() * 24,
+            launchAngleDeg: 1.5 + Math.random() * 9,
+            aimAngleDeg: (Math.random() - 0.5) * 16
+          });
+        });
+        document.getElementById('btn-sim-topshelf').addEventListener('click', () => {
+          const corner = Math.random() < 0.5 ? -1 : 1;
+          firePuckShot({
+            speedMph: 66 + Math.random() * 18,
+            launchAngleDeg: 8.5 + Math.random() * 3.5,
+            aimAngleDeg: corner * (4.2 + Math.random() * 2.8)
+          });
+        });
+        document.getElementById('btn-sim-fivehole').addEventListener('click', () => {
+          firePuckShot({
+            speedMph: 64 + Math.random() * 18,
+            launchAngleDeg: 0.5 + Math.random() * 2.2,
+            aimAngleDeg: (Math.random() - 0.5) * 2.6
+          });
+        });
+
+        // Custom sliders
+        document.getElementById('slider-speed').addEventListener('input', (e) => {
+          document.getElementById('lbl-custom-speed').textContent = `${formatSpeedVal(Number(e.target.value))} ${speedUnit()}`;
+        });
+        document.getElementById('slider-la').addEventListener('input', (e) => {
+          document.getElementById('lbl-custom-la').textContent = `${Number(e.target.value).toFixed(1)}°`;
+        });
+        document.getElementById('slider-aim').addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          document.getElementById('lbl-custom-aim').textContent = `${v >= 0 ? '+' : ''}${v.toFixed(1)}°`;
+        });
+        document.getElementById('btn-sim-custom').addEventListener('click', () => {
+          firePuckShot({
+            speedMph: Number(document.getElementById('slider-speed').value),
+            launchAngleDeg: Number(document.getElementById('slider-la').value),
+            aimAngleDeg: Number(document.getElementById('slider-aim').value)
+          });
+        });
+
+        // Tap/Click directly on the 3D Rink canvas to aim & fire a quick shot right at that spot!
+        document.getElementById('rink-canvas').addEventListener('click', (e) => {
+          if (state.view !== 'rink') return;
+          const canvas = e.currentTarget;
+          const rect = canvas.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          const { project } = getRinkProjection(rect.width, rect.height);
+          const centerGoal = project(0, state.shotDistFt, 0);
+          const targetXFt = (cx - centerGoal.sx) / centerGoal.scale;
+          const targetZFt = Math.max(0.1, (centerGoal.sy - cy) / centerGoal.scale);
+
+          // Convert desired net (x, z) back to realistic launch & aim angles
+          const speedMph = Number(document.getElementById('slider-speed').value) || 72;
+          const tApprox = state.shotDistFt / (speedMph * 1.46667);
+          const zWithDrop = targetZFt + 0.5 * 32.174 * tApprox * tApprox;
+          const launchDeg = Math.max(0, Math.min(25, (Math.atan2(zWithDrop, state.shotDistFt) * 180) / Math.PI));
+          const aimDeg = Math.max(-22, Math.min(22, (Math.atan2(targetXFt, state.shotDistFt) * 180) / Math.PI));
+          firePuckShot({ speedMph, launchAngleDeg: launchDeg, aimAngleDeg: aimDeg });
+        });
+
+        // Reset & CSV export
+        document.getElementById('btn-clear-session').addEventListener('click', () => {
+          state.shots = [];
+          state.activeShotId = null;
+          state.anim.shot = null;
+          resetShootout();
+          renderMetrics(null);
+          renderSummary();
+          renderShotTable();
+          showToast('Session cleared.');
+        });
+
+        document.getElementById('btn-export-csv').addEventListener('click', () => {
+          if (state.shots.length === 0) {
+            showToast('No shots to export yet.');
+            return;
+          }
+          const rows = [['Shot #', 'Outcome', 'Speed (mph)', 'Launch (deg)', 'Aim (deg)', 'Net X (ft)', 'Net Z (ft)', 'Zone', 'Goalie Move', 'Time to Net (ms)', 'Source', 'Time']];
+          state.shots.slice().reverse().forEach((s) => {
+            rows.push([s.num, s.outcomeLabel, s.speedMph.toFixed(1), s.launchAngleDeg.toFixed(1), s.aimAngleDeg.toFixed(1), s.netX.toFixed(2), s.netZ.toFixed(2), s.zone, s.goalieMove, s.timeToNetMs, s.source, s.timestamp]);
+          });
+          const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `r10-rink-sniper-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+      }
+
+      window.addEventListener('load', () => {
+        initEvents();
+        renderMetrics(null);
+        renderSummary();
+        renderShootoutBanner();
+        renderShotTable();
+        requestAnimationFrame(animationLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
