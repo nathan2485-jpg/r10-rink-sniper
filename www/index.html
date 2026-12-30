@@ -119,6 +119,7 @@
         </select>
 
         <select id="select-shot-dist" aria-label="Shot Distance" class="hidden md:block px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-100 focus:outline-none focus:border-sky-400">
+          <option value="7">7 ft (Garage)</option>
           <option value="15">15 ft (Crease)</option>
           <option value="25" selected>25 ft (Low Slot)</option>
           <option value="35">35 ft (High Slot)</option>
@@ -369,16 +370,86 @@
                       <button id="btn-fs-tg-reset" class="ml-1 px-2 py-0.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black transition">Reset</button>
                     </div>
                   </div>
-                  <div class="pointer-events-auto flex flex-wrap items-center gap-2">
-                    <select id="select-goalie-fs" aria-label="Goalie Difficulty Fullscreen" class="px-2.5 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-xs font-bold text-slate-100 shadow-lg">
+                  <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <select id="select-mode-fs" aria-label="Game Mode Fullscreen" class="px-2.5 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-sky-500/50 text-xs font-bold text-sky-200 shadow-lg focus:outline-none">
+                      <option value="skate">Free Skate</option>
+                      <option value="shootout">10-Shot Shootout</option>
+                      <option value="targets">4-Target Blitz</option>
+                    </select>
+                    <select id="select-goalie-fs" aria-label="Goalie Difficulty Fullscreen" class="px-2.5 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-xs font-bold text-slate-100 shadow-lg focus:outline-none">
                       <option value="beer">Beer League</option>
                       <option value="junior" selected>Junior</option>
                       <option value="pro">NHL Pro</option>
                       <option value="none">No Goalie</option>
                     </select>
-                    <button id="btn-fs-view-toggle" class="px-3 py-1.5 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-slate-700/80 text-xs font-bold text-sky-300 shadow-lg transition">Net Chart</button>
-                    <button id="btn-fs-sim" class="px-3 py-1.5 rounded-xl bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg transition">Sim Shot</button>
-                    <button id="btn-fs-exit" class="px-3 py-1.5 rounded-xl bg-slate-950/90 hover:bg-rose-500/25 border border-slate-700/80 text-xs font-bold text-white shadow-lg transition">Exit</button>
+                    <div id="fs-cal-wrap" class="relative">
+                      <button id="btn-fs-cal" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-amber-400/50 text-xs font-bold text-amber-300 shadow-lg transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+                        <span>Calibrate</span>
+                      </button>
+                      <div id="fs-cal-menu" class="hidden absolute right-0 top-full mt-2 w-72 sm:w-80 max-h-[75vh] overflow-y-auto rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-slate-700/90 p-3.5 shadow-2xl z-30 space-y-2.5 tabular-nums">
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Shot Calibration</span>
+                          <div class="flex items-center gap-1.5">
+                            <button id="btn-cal-garage" type="button" class="px-2 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black transition">7 ft Garage</button>
+                            <button id="btn-cal-reset" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold transition">Reset</button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div class="flex justify-between text-[11px] mb-0.5">
+                            <span class="text-slate-300 font-semibold">Shot / Screen Distance</span>
+                            <span id="lbl-fs-cal-dist" class="font-bold text-sky-400">25 ft</span>
+                          </div>
+                          <input id="slider-fs-cal-dist" type="range" min="5" max="55" step="1" value="25" class="w-full accent-sky-400" />
+                        </div>
+
+                        <div>
+                          <div class="flex justify-between text-[11px] mb-0.5">
+                            <span class="text-slate-300 font-semibold">Horizontal Aim Scale (Width)</span>
+                            <span id="lbl-fs-cal-aim-scale" class="font-bold text-emerald-400">1.00x</span>
+                          </div>
+                          <input id="slider-fs-cal-aim-scale" type="range" min="0.40" max="1.50" step="0.05" value="1.00" class="w-full accent-emerald-400" />
+                        </div>
+
+                        <div>
+                          <div class="flex justify-between text-[11px] mb-0.5">
+                            <span class="text-slate-300 font-semibold">Elevation Offset (Up / Down)</span>
+                            <span id="lbl-fs-cal-elev-off" class="font-bold text-amber-400">0.0°</span>
+                          </div>
+                          <input id="slider-fs-cal-elev-off" type="range" min="-10" max="10" step="0.5" value="0" class="w-full accent-amber-400" />
+                        </div>
+
+                        <div>
+                          <div class="flex justify-between text-[11px] mb-0.5">
+                            <span class="text-slate-300 font-semibold">Elevation Scale (Height)</span>
+                            <span id="lbl-fs-cal-elev-scale" class="font-bold text-amber-300">1.00x</span>
+                          </div>
+                          <input id="slider-fs-cal-elev-scale" type="range" min="0.40" max="1.50" step="0.05" value="1.00" class="w-full accent-amber-300" />
+                        </div>
+
+                        <div>
+                          <div class="flex justify-between text-[11px] mb-0.5">
+                            <span class="text-slate-300 font-semibold">Horizontal Yaw Offset (L / R)</span>
+                            <span id="lbl-fs-cal-yaw" class="font-bold text-rose-400">0.0°</span>
+                          </div>
+                          <input id="slider-fs-cal-yaw" type="range" min="-15" max="15" step="0.5" value="0" class="w-full accent-rose-400" />
+                        </div>
+
+                        <div>
+                          <div class="flex justify-between text-[11px] mb-0.5">
+                            <span class="text-slate-300 font-semibold">Speed Calibration</span>
+                            <span id="lbl-fs-cal-speed" class="font-bold text-violet-400">1.00x</span>
+                          </div>
+                          <input id="slider-fs-cal-speed" type="range" min="0.80" max="1.25" step="0.01" value="1.00" class="w-full accent-violet-400" />
+                        </div>
+
+                        <p class="text-[10px] text-slate-500 leading-snug pt-0.5">Auto-saved for your garage setup and synced with R10 Setup.</p>
+                      </div>
+                    </div>
+                    <button id="btn-fs-view-toggle" class="px-2.5 py-1.5 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-slate-700/80 text-xs font-bold text-sky-300 shadow-lg transition">Net Chart</button>
+                    <button id="btn-fs-sim" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg transition">Sim Shot</button>
+                    <button id="btn-fs-exit" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-rose-500/25 border border-slate-700/80 text-xs font-bold text-white shadow-lg transition">Exit</button>
                   </div>
                 </div>
 
@@ -548,21 +619,61 @@
           <h2 class="text-base font-extrabold text-white">Hockey Radar Calibration</h2>
           <p class="text-xs text-slate-400 leading-relaxed">Place your <strong>Garmin Approach R10</strong> 6–8 feet directly behind the puck on a level tripod pointing down the shooting lane toward the net. Keep the Garmin Golf app closed on your phone before tapping <strong>Pair R10</strong>.</p>
 
-          <div class="space-y-3 pt-1">
+          <div class="space-y-3 pt-1 tabular-nums">
+            <div class="flex items-center justify-between gap-2 pb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Projector &amp; Radar Calibration</span>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-setup-garage" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black transition">7 ft Garage Preset</button>
+                <button id="btn-setup-cal-reset" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold transition">Reset</button>
+              </div>
+            </div>
+
             <div>
               <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-300 font-semibold">Shooting Distance to Net</span>
+                <span class="text-slate-300 font-semibold">Shooting / Screen Distance</span>
                 <span id="lbl-setup-dist" class="font-bold text-sky-400">25 ft</span>
               </div>
-              <input id="slider-setup-dist" type="range" min="12" max="55" value="25" class="w-full accent-sky-400" />
+              <input id="slider-setup-dist" type="range" min="5" max="55" step="1" value="25" class="w-full accent-sky-400" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-semibold">Horizontal Aim Scale (Width)</span>
+                <span id="lbl-setup-aim-scale" class="font-bold text-emerald-400">1.00x</span>
+              </div>
+              <input id="slider-setup-aim-scale" type="range" min="0.40" max="1.50" step="0.05" value="1.00" class="w-full accent-emerald-400" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-semibold">Elevation Offset (Up / Down)</span>
+                <span id="lbl-setup-elev-off" class="font-bold text-amber-400">0.0°</span>
+              </div>
+              <input id="slider-setup-elev-off" type="range" min="-10" max="10" step="0.5" value="0" class="w-full accent-amber-400" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-semibold">Elevation Scale (Height)</span>
+                <span id="lbl-setup-elev-scale" class="font-bold text-amber-300">1.00x</span>
+              </div>
+              <input id="slider-setup-elev-scale" type="range" min="0.40" max="1.50" step="0.05" value="1.00" class="w-full accent-amber-300" />
             </div>
 
             <div>
               <div class="flex justify-between text-xs mb-1">
                 <span class="text-slate-300 font-semibold">Radar Yaw Alignment Offset</span>
-                <span id="lbl-setup-yaw" class="font-bold text-amber-400">0.0°</span>
+                <span id="lbl-setup-yaw" class="font-bold text-rose-400">0.0°</span>
               </div>
-              <input id="slider-setup-yaw" type="range" min="-15" max="15" step="0.5" value="0" class="w-full accent-amber-400" />
+              <input id="slider-setup-yaw" type="range" min="-15" max="15" step="0.5" value="0" class="w-full accent-rose-400" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-semibold">Speed Calibration</span>
+                <span id="lbl-setup-speed-scale" class="font-bold text-violet-400">1.00x</span>
+              </div>
+              <input id="slider-setup-speed-scale" type="range" min="0.80" max="1.25" step="0.01" value="1.00" class="w-full accent-violet-400" />
             </div>
 
             <div class="flex items-center justify-between pt-1">
@@ -610,6 +721,7 @@
       const POST_R = 0.16;
       const TARGET_LB_KEY = 'r10_rink_sniper_target_lb_v1';
       const TARGET_NAME_KEY = 'r10_rink_sniper_player_name_v1';
+      const CAL_STORAGE_KEY = 'r10_rink_sniper_cal_v1';
       const CORNER_TARGETS = [
         { id: 'TL', label: 'Top Left', x: -2.18, z: 3.20, r: 0.62 },
         { id: 'TR', label: 'Top Right', x: 2.18, z: 3.20, r: 0.62 },
@@ -632,6 +744,10 @@
         goalieDiff: 'junior',
         shotDistFt: 25,
         yawOffsetDeg: 0,
+        aimScale: 1.0,
+        elevOffsetDeg: 0,
+        elevScale: 1.0,
+        speedScale: 1.0,
         puckType: 'std',      // 'std' (6 oz) | 'youth' (4 oz)
         audioEnabled: true,
         voiceEnabled: false,
@@ -1467,8 +1583,10 @@
 
       function simulatePuckTrajectory(speedMph, launchAngleDeg, aimAngleDeg) {
         const v0 = Math.max(15, speedMph) * 1.46667; // ft/s
-        const elevRad = (Math.max(0, launchAngleDeg) * Math.PI) / 180;
-        const aimRad = ((aimAngleDeg + state.yawOffsetDeg) * Math.PI) / 180;
+        const calElevDeg = Math.max(0, (launchAngleDeg + state.elevOffsetDeg) * state.elevScale);
+        const calAimDeg = (aimAngleDeg + state.yawOffsetDeg) * state.aimScale;
+        const elevRad = (calElevDeg * Math.PI) / 180;
+        const aimRad = (calAimDeg * Math.PI) / 180;
 
         let vx = v0 * Math.cos(elevRad) * Math.sin(aimRad);
         let vy = v0 * Math.cos(elevRad) * Math.cos(aimRad);
@@ -1610,16 +1728,17 @@
           resetTargetGame(false);
         }
 
-        const sim = simulatePuckTrajectory(speedMph, launchAngleDeg, aimAngleDeg);
-        const evalRes = evaluateShotAndGoalie(sim, speedMph);
+        const calSpeedMph = Math.max(10, speedMph * state.speedScale);
+        const sim = simulatePuckTrajectory(calSpeedMph, launchAngleDeg, aimAngleDeg);
+        const evalRes = evaluateShotAndGoalie(sim, calSpeedMph);
         const zone = classifyNetZone(sim.netX, sim.netZ, evalRes.outcome);
 
         const shot = {
           id: Date.now() + Math.random(),
           num: state.shots.length + 1,
-          speedMph,
-          launchAngleDeg,
-          aimAngleDeg: aimAngleDeg + state.yawOffsetDeg,
+          speedMph: calSpeedMph,
+          launchAngleDeg: Math.max(0, (launchAngleDeg + state.elevOffsetDeg) * state.elevScale),
+          aimAngleDeg: (aimAngleDeg + state.yawOffsetDeg) * state.aimScale,
           netX: sim.netX,
           netZ: sim.netZ,
           timeToNetMs: sim.timeToNetMs,
@@ -1672,7 +1791,7 @@
             tg.elapsedMs = 0;
           }
           tg.shots++;
-          tg.speedSum += speedMph;
+          tg.speedSum += shot.speedMph;
 
           // Check hit against remaining unhit targets (target radius + puck radius ~0.125 ft)
           let hitTarget = null;
@@ -3157,6 +3276,10 @@
           soPill.classList.toggle('hidden', nextMode !== 'shootout');
           soPill.classList.toggle('inline-flex', nextMode === 'shootout');
         }
+        const fsModeSel = document.getElementById('select-mode-fs');
+        if (fsModeSel && nextMode !== 'setup') fsModeSel.value = nextMode;
+        const fsGoalieSel = document.getElementById('select-goalie-fs');
+        if (fsGoalieSel) fsGoalieSel.classList.toggle('hidden', nextMode === 'targets');
 
         renderShootoutBanner();
         renderTargetsUI();
@@ -3196,6 +3319,8 @@
             tgPill.classList.toggle('hidden', state.mode !== 'targets');
             tgPill.classList.toggle('inline-flex', state.mode === 'targets');
           }
+          const fsModeSel = document.getElementById('select-mode-fs');
+          if (fsModeSel && state.mode !== 'setup') fsModeSel.value = state.mode;
           const fsGoalieSel = document.getElementById('select-goalie-fs');
           if (fsGoalieSel) fsGoalieSel.classList.toggle('hidden', state.mode === 'targets');
           renderTargetsUI();
@@ -3210,6 +3335,8 @@
         } else {
           stage.className = 'relative w-full h-72 sm:h-96 rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80';
           hud.classList.add('hidden');
+          const calMenu = document.getElementById('fs-cal-menu');
+          if (calMenu) calMenu.classList.add('hidden');
           document.body.style.overflow = '';
           if (_rinkStageHomeParent && stage.parentElement === document.body) {
             if (_rinkStageHomeNext && _rinkStageHomeNext.parentNode === _rinkStageHomeParent) {
@@ -3235,14 +3362,124 @@
         showToast(`Goalie set to ${GOALIE_PROFILES[val].label}`);
       }
 
-      function syncShotDistance(ft) {
-        state.shotDistFt = Number(ft);
-        document.getElementById('slider-setup-dist').value = state.shotDistFt;
-        document.getElementById('lbl-setup-dist').textContent = `${state.shotDistFt} ft`;
+      function saveCalibration() {
+        try {
+          localStorage.setItem(CAL_STORAGE_KEY, JSON.stringify({
+            shotDistFt: state.shotDistFt,
+            yawOffsetDeg: state.yawOffsetDeg,
+            aimScale: state.aimScale,
+            elevOffsetDeg: state.elevOffsetDeg,
+            elevScale: state.elevScale,
+            speedScale: state.speedScale
+          }));
+        } catch (_) {}
+      }
+
+      function renderCalibrationUI() {
+        const dist = state.shotDistFt;
+        const yawStr = `${state.yawOffsetDeg >= 0 ? '+' : ''}${state.yawOffsetDeg.toFixed(1)}°`;
+        const aimStr = `${state.aimScale.toFixed(2)}x`;
+        const elevOffStr = `${state.elevOffsetDeg >= 0 ? '+' : ''}${state.elevOffsetDeg.toFixed(1)}°`;
+        const elevScaleStr = `${state.elevScale.toFixed(2)}x`;
+        const spdStr = `${state.speedScale.toFixed(2)}x`;
+
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+        const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+
+        // Distance
+        setVal('slider-setup-dist', dist);
+        setVal('slider-fs-cal-dist', dist);
+        setTxt('lbl-setup-dist', `${dist} ft`);
+        setTxt('lbl-fs-cal-dist', `${dist} ft`);
         const sel = document.getElementById('select-shot-dist');
-        if ([15, 25, 35, 45].includes(state.shotDistFt)) sel.value = String(state.shotDistFt);
-        document.getElementById('metric-dist-tag').textContent = `${state.shotDistFt} ft`;
-        document.getElementById('rink-dim-label').textContent = `NHL Net 6×4 ft · ${state.shotDistFt} ft`;
+        if (sel && [7, 15, 25, 35, 45].includes(dist)) sel.value = String(dist);
+        setTxt('metric-dist-tag', `${dist} ft`);
+        setTxt('rink-dim-label', `NHL Net 6×4 ft · ${dist} ft`);
+
+        // Aim scale
+        setVal('slider-setup-aim-scale', state.aimScale.toFixed(2));
+        setVal('slider-fs-cal-aim-scale', state.aimScale.toFixed(2));
+        setTxt('lbl-setup-aim-scale', aimStr);
+        setTxt('lbl-fs-cal-aim-scale', aimStr);
+
+        // Elevation offset
+        setVal('slider-setup-elev-off', state.elevOffsetDeg);
+        setVal('slider-fs-cal-elev-off', state.elevOffsetDeg);
+        setTxt('lbl-setup-elev-off', elevOffStr);
+        setTxt('lbl-fs-cal-elev-off', elevOffStr);
+
+        // Elevation scale
+        setVal('slider-setup-elev-scale', state.elevScale.toFixed(2));
+        setVal('slider-fs-cal-elev-scale', state.elevScale.toFixed(2));
+        setTxt('lbl-setup-elev-scale', elevScaleStr);
+        setTxt('lbl-fs-cal-elev-scale', elevScaleStr);
+
+        // Yaw offset
+        setVal('slider-setup-yaw', state.yawOffsetDeg);
+        setVal('slider-fs-cal-yaw', state.yawOffsetDeg);
+        setTxt('lbl-setup-yaw', yawStr);
+        setTxt('lbl-fs-cal-yaw', yawStr);
+
+        // Speed scale
+        setVal('slider-setup-speed-scale', state.speedScale.toFixed(2));
+        setVal('slider-fs-cal-speed', state.speedScale.toFixed(2));
+        setTxt('lbl-setup-speed-scale', spdStr);
+        setTxt('lbl-fs-cal-speed', spdStr);
+      }
+
+      function loadCalibration() {
+        try {
+          const raw = localStorage.getItem(CAL_STORAGE_KEY);
+          if (raw) {
+            const c = JSON.parse(raw);
+            if (typeof c.shotDistFt === 'number') state.shotDistFt = Math.max(5, Math.min(55, c.shotDistFt));
+            if (typeof c.yawOffsetDeg === 'number') state.yawOffsetDeg = Math.max(-15, Math.min(15, c.yawOffsetDeg));
+            if (typeof c.aimScale === 'number') state.aimScale = Math.max(0.4, Math.min(1.5, c.aimScale));
+            if (typeof c.elevOffsetDeg === 'number') state.elevOffsetDeg = Math.max(-10, Math.min(10, c.elevOffsetDeg));
+            if (typeof c.elevScale === 'number') state.elevScale = Math.max(0.4, Math.min(1.5, c.elevScale));
+            if (typeof c.speedScale === 'number') state.speedScale = Math.max(0.8, Math.min(1.25, c.speedScale));
+          }
+        } catch (_) {}
+        renderCalibrationUI();
+      }
+
+      function updateCalibration(patch) {
+        if (patch.shotDistFt !== undefined) state.shotDistFt = Number(patch.shotDistFt);
+        if (patch.yawOffsetDeg !== undefined) state.yawOffsetDeg = Number(patch.yawOffsetDeg);
+        if (patch.aimScale !== undefined) state.aimScale = Number(patch.aimScale);
+        if (patch.elevOffsetDeg !== undefined) state.elevOffsetDeg = Number(patch.elevOffsetDeg);
+        if (patch.elevScale !== undefined) state.elevScale = Number(patch.elevScale);
+        if (patch.speedScale !== undefined) state.speedScale = Number(patch.speedScale);
+        renderCalibrationUI();
+        saveCalibration();
+      }
+
+      function syncShotDistance(ft) {
+        updateCalibration({ shotDistFt: Number(ft) });
+      }
+
+      function applyGaragePreset() {
+        updateCalibration({
+          shotDistFt: 7,
+          aimScale: 1.0,
+          elevOffsetDeg: 0,
+          elevScale: 1.0,
+          yawOffsetDeg: 0,
+          speedScale: 1.0
+        });
+        showToast('7 ft Garage preset applied!');
+      }
+
+      function resetCalibrationDefaults() {
+        updateCalibration({
+          shotDistFt: 25,
+          aimScale: 1.0,
+          elevOffsetDeg: 0,
+          elevScale: 1.0,
+          yawOffsetDeg: 0,
+          speedScale: 1.0
+        });
+        showToast('Calibration reset to defaults (25 ft).');
       }
 
       // ============================================================
@@ -3282,10 +3519,42 @@
         document.getElementById('select-shot-dist').addEventListener('change', (e) => syncShotDistance(e.target.value));
         document.getElementById('slider-setup-dist').addEventListener('input', (e) => syncShotDistance(e.target.value));
 
-        document.getElementById('slider-setup-yaw').addEventListener('input', (e) => {
-          state.yawOffsetDeg = Number(e.target.value);
-          document.getElementById('lbl-setup-yaw').textContent = `${state.yawOffsetDeg >= 0 ? '+' : ''}${state.yawOffsetDeg.toFixed(1)}°`;
+        // Fullscreen Mode selector
+        document.getElementById('select-mode-fs').addEventListener('change', (e) => setMode(e.target.value));
+
+        // Fullscreen Calibrate dropdown toggle & outside-click close
+        const calBtn = document.getElementById('btn-fs-cal');
+        const calMenu = document.getElementById('fs-cal-menu');
+        const calWrap = document.getElementById('fs-cal-wrap');
+        calBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          calMenu.classList.toggle('hidden');
         });
+        calMenu.addEventListener('click', (e) => e.stopPropagation());
+        document.addEventListener('click', (e) => {
+          if (!calMenu.classList.contains('hidden') && !calWrap.contains(e.target)) {
+            calMenu.classList.add('hidden');
+          }
+        });
+
+        // Calibration presets
+        document.getElementById('btn-cal-garage').addEventListener('click', applyGaragePreset);
+        document.getElementById('btn-setup-garage').addEventListener('click', applyGaragePreset);
+        document.getElementById('btn-cal-reset').addEventListener('click', resetCalibrationDefaults);
+        document.getElementById('btn-setup-cal-reset').addEventListener('click', resetCalibrationDefaults);
+
+        // Synced Calibration sliders (Fullscreen dropdown + R10 Setup tab)
+        document.getElementById('slider-fs-cal-dist').addEventListener('input', (e) => updateCalibration({ shotDistFt: e.target.value }));
+        document.getElementById('slider-setup-aim-scale').addEventListener('input', (e) => updateCalibration({ aimScale: e.target.value }));
+        document.getElementById('slider-fs-cal-aim-scale').addEventListener('input', (e) => updateCalibration({ aimScale: e.target.value }));
+        document.getElementById('slider-setup-elev-off').addEventListener('input', (e) => updateCalibration({ elevOffsetDeg: e.target.value }));
+        document.getElementById('slider-fs-cal-elev-off').addEventListener('input', (e) => updateCalibration({ elevOffsetDeg: e.target.value }));
+        document.getElementById('slider-setup-elev-scale').addEventListener('input', (e) => updateCalibration({ elevScale: e.target.value }));
+        document.getElementById('slider-fs-cal-elev-scale').addEventListener('input', (e) => updateCalibration({ elevScale: e.target.value }));
+        document.getElementById('slider-setup-yaw').addEventListener('input', (e) => updateCalibration({ yawOffsetDeg: e.target.value }));
+        document.getElementById('slider-fs-cal-yaw').addEventListener('input', (e) => updateCalibration({ yawOffsetDeg: e.target.value }));
+        document.getElementById('slider-setup-speed-scale').addEventListener('input', (e) => updateCalibration({ speedScale: e.target.value }));
+        document.getElementById('slider-fs-cal-speed').addEventListener('input', (e) => updateCalibration({ speedScale: e.target.value }));
 
         document.getElementById('btn-puck-std').addEventListener('click', () => {
           state.puckType = 'std';
@@ -3399,12 +3668,15 @@
           const targetZFt = Math.max(0.1, (centerGoal.sy - cy) / centerGoal.scale);
 
           // Convert desired net (x, z) back to realistic launch & aim angles
-          const speedMph = Number(document.getElementById('slider-speed').value) || 72;
-          const tApprox = state.shotDistFt / (speedMph * 1.46667);
+          const rawSpeed = Number(document.getElementById('slider-speed').value) || 72;
+          const effSpeed = Math.max(15, rawSpeed * state.speedScale);
+          const tApprox = state.shotDistFt / (effSpeed * 1.46667);
           const zWithDrop = targetZFt + 0.5 * 32.174 * tApprox * tApprox;
-          const launchDeg = Math.max(0, Math.min(25, (Math.atan2(zWithDrop, state.shotDistFt) * 180) / Math.PI));
-          const aimDeg = Math.max(-22, Math.min(22, (Math.atan2(targetXFt, state.shotDistFt) * 180) / Math.PI));
-          firePuckShot({ speedMph, launchAngleDeg: launchDeg, aimAngleDeg: aimDeg });
+          const desiredLaunch = Math.max(0, Math.min(35, (Math.atan2(zWithDrop, state.shotDistFt) * 180) / Math.PI));
+          const desiredAim = Math.max(-35, Math.min(35, (Math.atan2(targetXFt, state.shotDistFt) * 180) / Math.PI));
+          const launchDeg = desiredLaunch / Math.max(0.1, state.elevScale) - state.elevOffsetDeg;
+          const aimDeg = desiredAim / Math.max(0.1, state.aimScale) - state.yawOffsetDeg;
+          firePuckShot({ speedMph: rawSpeed, launchAngleDeg: launchDeg, aimAngleDeg: aimDeg });
         });
 
         // Reset & CSV export
@@ -3440,6 +3712,7 @@
       }
 
       window.addEventListener('load', () => {
+        loadCalibration();
         loadTargetLeaderboard();
         initEvents();
         renderMetrics(null);
