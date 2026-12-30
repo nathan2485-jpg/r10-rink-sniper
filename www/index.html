@@ -43,6 +43,16 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 999px; }
+    #rink-stage:fullscreen,
+    #rink-stage:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-width: none !important;
+      max-height: none !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
@@ -2301,29 +2311,49 @@
         document.getElementById('btn-fs-view-toggle').textContent = nextView === 'rink' ? 'Net Chart' : '3D Rink';
       }
 
+      let rinkStageHome = null;
+
       function setFullscreen(enable) {
         state.isFullscreen = enable;
         const stage = document.getElementById('rink-stage');
         const hud = document.getElementById('fs-hud');
         const soPill = document.getElementById('fs-so-pill');
         if (enable) {
-          stage.className = 'fixed inset-0 z-50 w-screen h-screen bg-slate-950 overflow-hidden';
+          // Move stage out of .glass-card (whose backdrop-filter traps position: fixed)
+          if (!rinkStageHome) {
+            rinkStageHome = { parent: stage.parentNode, nextSibling: stage.nextSibling };
+          }
+          if (stage.parentNode !== document.body) {
+            document.body.appendChild(stage);
+          }
+          stage.className = 'fixed inset-0 z-[9999] w-screen h-[100dvh] bg-slate-950 overflow-hidden';
           hud.classList.remove('hidden');
           soPill.classList.toggle('hidden', state.mode !== 'shootout');
           soPill.classList.toggle('inline-flex', state.mode === 'shootout');
           document.body.style.overflow = 'hidden';
           try {
-            if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-              document.documentElement.requestFullscreen().catch(() => {});
+            const reqFs = stage.requestFullscreen || stage.webkitRequestFullscreen;
+            if (reqFs && !document.fullscreenElement && !document.webkitFullscreenElement) {
+              const p = reqFs.call(stage);
+              if (p && typeof p.catch === 'function') p.catch(() => {});
             }
           } catch (_) {}
         } else {
+          if (rinkStageHome && stage.parentNode === document.body) {
+            if (rinkStageHome.nextSibling && rinkStageHome.nextSibling.parentNode === rinkStageHome.parent) {
+              rinkStageHome.parent.insertBefore(stage, rinkStageHome.nextSibling);
+            } else {
+              rinkStageHome.parent.appendChild(stage);
+            }
+          }
           stage.className = 'relative w-full h-72 sm:h-96 rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80';
           hud.classList.add('hidden');
           document.body.style.overflow = '';
           try {
-            if (document.fullscreenElement && document.exitFullscreen) {
-              document.exitFullscreen().catch(() => {});
+            const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+            if ((document.fullscreenElement || document.webkitFullscreenElement) && exitFs) {
+              const p = exitFs.call(document);
+              if (p && typeof p.catch === 'function') p.catch(() => {});
             }
           } catch (_) {}
         }
